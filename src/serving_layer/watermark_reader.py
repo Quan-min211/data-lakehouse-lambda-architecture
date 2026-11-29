@@ -5,7 +5,7 @@ watermark_reader.py
 Mốc Watermark đại diện cho thời điểm dữ liệu đã được Batch Layer xử lý chuẩn xác (Ground Truth).
 """
 
-import os
+import threading
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -30,14 +30,18 @@ class WatermarkReader:
         user: Optional[str] = None,
         password: Optional[str] = None,
         mock_watermark: Optional[datetime] = None,
+        database: Optional[str] = None,
     ):
         ch_config = get_clickhouse_config()
         self.host = host or ch_config.host
         self.port = port or ch_config.port
         self.user = user or ch_config.user
         self.password = password or ch_config.password
+        self.database = database or ch_config.database
         self._mock_watermark = mock_watermark
         self._client = None
+        # Mot client clickhouse_connect khong cho 2 truy van dong thoi tren cung session
+        self._lock = threading.Lock()
 
     def set_mock_watermark(self, wm: Optional[datetime]):
         """Dùng cho Unit Test hoặc môi trường Offline."""
@@ -70,22 +74,23 @@ class WatermarkReader:
         if self._mock_watermark is not None:
             return self._mock_watermark
 
-        client = self.get_client()
-        if client is not None:
-            try:
-                res = client.query(
-                    "SELECT max(watermark_time), count() FROM lakehouse.system_watermark "
-                    "WHERE layer = {layer:String}",
-                    parameters={"layer": layer},
-                )
-                if res.result_rows and int(res.result_rows[0][1]) > 0:
-                    wm_time = res.result_rows[0][0]
-                    if isinstance(wm_time, datetime):
-                        if wm_time.tzinfo is None:
-                            wm_time = wm_time.replace(tzinfo=timezone.utc)
-                        return wm_time
-            except Exception as e:
-                logger.warning(f"Lỗi khi đọc bảng system_watermark: {e}")
+        with self._lock:
+            client = self.get_client()
+            if client is not None:
+                try:
+                    res = client.query(
+                        f"SELECT max(watermark_time), count() FROM {self.database}.system_watermark "
+                        "WHERE layer = {layer:String}",
+                        parameters={"layer": layer},
+                    )
+                    if res.result_rows and int(res.result_rows[0][1]) > 0:
+                        wm_time = res.result_rows[0][0]
+                        if isinstance(wm_time, datetime):
+                            if wm_time.tzinfo is None:
+                                wm_time = wm_time.replace(tzinfo=timezone.utc)
+                            return wm_time
+                except Exception as e:
+                    logger.warning(f"Lỗi khi đọc bảng system_watermark: {e}")
 
         # Fallback an toàn: Trả về Epoch 1970 nếu chưa có watermark trong DB
         return datetime(1970, 1, 1, 0, 0, 0, tzinfo=timezone.utc)

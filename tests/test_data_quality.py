@@ -7,7 +7,6 @@ Unit tests cho Data Quality Module:
   3. dq_metrics.py  - Basic metrics, Fault injection evaluation (Precision/Recall/F1), CSV logging
 """
 
-import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -184,6 +183,19 @@ class TestDQMetricsCollector(unittest.TestCase):
         self.assertEqual(summary.recall, 1.0)  # 5/5 = 100% recall
         self.assertEqual(summary.precision, round(5 / 6, 4))  # 5/(5+1) = 83.33%
         self.assertGreater(summary.f1_score, 0.9)
+
+    def test_value_preserving_faults_are_not_false_negatives(self):
+        clean = [
+            {"trade_id": 1, "is_injected": True, "fault_type": "late_data"},
+            {"trade_id": 2, "is_injected": True, "fault_type": "out_of_order"},
+            {"trade_id": 3, "is_injected": True, "fault_type": "schema_invalid"},
+        ]
+        rejected = [{"trade_id": 4, "is_injected": True, "fault_type": "schema_invalid"}]
+        summary = DQMetricsCollector.evaluate_fault_injection(clean, rejected, duplicates_removed=1)
+        self.assertEqual(summary.injected_leaked, 1)  # chi schema_invalid lot qua
+        self.assertEqual(summary.recall, 0.5)
+        self.assertEqual(summary.duplicates_removed, 1)
+        self.assertEqual(summary.duplicate_rate, 20.0)
 
     def test_log_to_csv_and_markdown(self):
         summary = DQMetricsSummary(

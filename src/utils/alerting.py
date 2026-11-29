@@ -19,6 +19,7 @@ import json
 import os
 import threading
 import time
+import uuid
 from collections import deque
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
@@ -41,10 +42,11 @@ DEFAULT_LAG_CRITICAL_SECONDS = float(os.getenv("ALERT_LAG_CRITICAL_SECONDS", "18
 # Ty le hut chuoi (%) tu do canh bao SEQUENCE_GAP chuyen tu WARNING sang CRITICAL
 DEFAULT_GAP_CRITICAL_PCT = float(os.getenv("ALERT_GAP_CRITICAL_PCT", "1.0"))
 # Giu ten cu de tuong thich nguoc voi ma goi
-DEFAULT_LAG_THRESHOLD_SECONDS = DEFAULT_LAG_WARNING_SECONDS
 ALERT_WEBHOOK_URL = os.getenv("ALERT_WEBHOOK_URL", "")
 # Số nến tối đa được ghi nhớ để khử trùng cảnh báo PRICE_SPIKE
 MAX_SPIKE_ALERT_KEYS = 5000
+# Dashboard/API goi lai moi lan refresh: cung (symbol, muc do) STREAMING_LAG chi phat lai sau khoang nay
+LAG_ALERT_COOLDOWN_SECONDS = 300
 
 
 @dataclass
@@ -68,6 +70,9 @@ class AlertManager:
     def __init__(self, max_history: int = 200):
         self._history: Deque[AnomalyAlert] = deque(maxlen=max_history)
         self._drift_streak: Dict[str, int] = {}
+        # Cac nen (symbol, window_start) da danh gia VOLUME_DRIFT: refresh lai khong day streak
+        self._drift_seen: Dict[tuple, None] = {}
+        self._lag_last_alert: Dict[tuple, float] = {}
         # Các nến (symbol, window_start) đã phát PRICE_SPIKE, giữ theo thứ tự chèn
         self._spike_alerted: Dict[tuple, None] = {}
         # Cac batch_run_id da phat QUARANTINE_SPIKE (moi lo chi canh bao mot lan)
@@ -94,7 +99,8 @@ class AlertManager:
         """Kích hoạt và lưu trữ một cảnh báo mới."""
         now_str = datetime.now(timezone.utc).isoformat()
         alert = AnomalyAlert(
-            alert_id=f"alert_{int(time.time() * 1000)}",
+            # them hau to ngau nhien: nhieu canh bao trong cung 1 ms khong trung ID
+            alert_id=f"alert_{int(time.time() * 1000)}_{uuid.uuid4().hex[:6]}",
             alert_type=alert_type,
             severity=severity.upper(),
             symbol=symbol.upper(),
@@ -146,20 +152,26 @@ class AlertManager:
         threshold_pct: float = DEFAULT_DRIFT_THRESHOLD_PCT,
     ) -> Optional[AnomalyAlert]:
         """Kiểm tra độ lệch khối lượng giữa Speed và Batch View."""
-        if drift_pct > threshold_pct:
+        with self._lock:
+            key = (symbol, str(window_start))
+            if key in self._drift_seen:
+                return None
+            self._drift_seen[key] = None
+            if len(self._drift_seen) > MAX_SPIKE_ALERT_KEYS:
+                self._drift_seen.pop(next(iter(self._drift_seen)))
+            if drift_pct <= threshold_pct:
+                self._drift_streak[symbol] = 0
+                return None
             streak = self._drift_streak.get(symbol, 0) + 1
             self._drift_streak[symbol] = streak
-            severity = "CRITICAL" if streak >= 3 else "WARNING"
-            return self.trigger_alert(
-                alert_type="VOLUME_DRIFT",
-                severity=severity,
-                symbol=symbol,
-                message=f"Độ lệch khối lượng đối soát ({drift_pct:.2f}%) vượt ngưỡng {threshold_pct}%. (Streak={streak})",
-                metrics={"drift_pct": drift_pct, "threshold_pct": threshold_pct, "window_start": str(window_start), "streak": streak},
-            )
-        else:
-            self._drift_streak[symbol] = 0
-            return None
+        severity = "CRITICAL" if streak >= 3 else "WARNING"
+        return self.trigger_alert(
+            alert_type="VOLUME_DRIFT",
+            severity=severity,
+            symbol=symbol,
+            message=f"Độ lệch khối lượng đối soát ({drift_pct:.2f}%) vượt ngưỡng {threshold_pct}%. (Streak={streak})",
+            metrics={"drift_pct": drift_pct, "threshold_pct": threshold_pct, "window_start": str(window_start), "streak": streak},
+        )
 
     def check_quarantine_spike(
         self,
@@ -265,6 +277,12 @@ class AlertManager:
         if lag_seconds <= threshold_seconds:
             return None
         severity = "CRITICAL" if lag_seconds >= critical_seconds else "WARNING"
+        now = time.monotonic()
+        with self._lock:
+            last = self._lag_last_alert.get((symbol, severity))
+            if last is not None and now - last < LAG_ALERT_COOLDOWN_SECONDS:
+                return None
+            self._lag_last_alert[(symbol, severity)] = now
         return self.trigger_alert(
             alert_type="STREAMING_LAG",
             severity=severity,

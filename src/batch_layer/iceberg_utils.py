@@ -21,7 +21,6 @@ Sử dụng:
 
 import os
 import time
-import logging
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -129,6 +128,7 @@ def get_spark_session(app_name: str = "LambdaLakehouse-Batch") -> SparkSession:
         .appName(app_name)
         # Keep local Docker jobs bounded; all values remain overridable by env.
         .master(os.getenv("SPARK_MASTER_URL", "local[2]"))
+        .config("spark.sql.session.timeZone", "UTC")
 
         # ── Maven JARs tu dong tai khi khoi dong ──────────────────────────────
         # Iceberg Spark Runtime (Spark 3.5 / Scala 2.12) + Iceberg AWS Bundle (S3FileIO) + Hadoop AWS S3A

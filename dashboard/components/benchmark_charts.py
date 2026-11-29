@@ -14,7 +14,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import plotly.express as px
 from plotly.subplots import make_subplots
-from typing import Optional, List, Dict
+from typing import Optional, Dict
 
 from dashboard.components.theme import (
     CATEGORICAL,
@@ -30,7 +30,6 @@ def _find_results_dir() -> str:
     candidates = [
         os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "results")),
         os.path.abspath("/app/results"),
-        "c:/StudyZone/PODE/data-lakehouse-lambda-architecture/results",
         os.path.join(os.getcwd(), "results"),
     ]
     for c in candidates:
@@ -90,14 +89,15 @@ def _load_csv(filename: str) -> Optional[pd.DataFrame]:
 
 
 def _latest_latency_run(df: pd.DataFrame) -> pd.DataFrame:
-    """Chỉ giữ đợt đo Benchmark 1 mới nhất (run_id của dòng có ts lớn nhất).
+    """Chỉ giữ đợt đo Benchmark 1 mới nhất (các dòng có ts lớn nhất).
 
-    Trước đây dashboard gộp mọi đợt đo trong CSV, nên P50/P95/P99 trộn số liệu cũ và mới.
+    run_id trong CSV là số thứ tự vòng lặp 1..N của mỗi đợt, không phải mã đợt: lọc theo
+    run_id cuối sẽ bỏ N-1 mẫu của đợt mới và trộn vòng cuối của mọi đợt cũ. Bench ghi cùng
+    một ts cho cả đợt nên ts lớn nhất xác định đợt mới nhất.
     """
-    if df is None or len(df) == 0 or "run_id" not in df.columns or "ts" not in df.columns:
+    if df is None or len(df) == 0 or "ts" not in df.columns:
         return df
-    latest_run = df.sort_values("ts").iloc[-1]["run_id"]
-    return df[df["run_id"] == latest_run]
+    return df[df["ts"] == df["ts"].max()]
 
 
 def _latest_real_compaction(df: pd.DataFrame) -> pd.DataFrame:
@@ -175,7 +175,8 @@ def render_benchmark_overview():
     if df_rec is not None and len(df_rec) > 0 and "matched_candles" in df_rec.columns:
         valid = df_rec[df_rec["matched_candles"] > 0]
         if len(valid) > 0:
-            latest_valid = valid.sort_values("ts").groupby("symbol").last().reset_index()
+            # Đợt mới nhất (cùng ts), không ghép symbol của các đợt khác nhau
+            latest_valid = valid[valid["ts"] == valid["ts"].max()].reset_index(drop=True)
             avg_mape = float(latest_valid["mape_pct"].mean())
             avg_cov = float(latest_valid["coverage_pct"].mean())
             rec_syms = len(latest_valid)
@@ -394,7 +395,7 @@ def render_benchmark2_reconciliation():
             _show_image(img_path, caption="Benchmark 2: Reconciliation Accuracy (Plot có sẵn)")
         return
 
-    latest_valid = valid.sort_values("ts").groupby("symbol").last().reset_index()
+    latest_valid = valid[valid["ts"] == valid["ts"].max()].reset_index(drop=True)
 
     col_l, col_r = st.columns(2)
     with col_l:

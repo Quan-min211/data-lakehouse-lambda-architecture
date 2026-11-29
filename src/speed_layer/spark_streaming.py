@@ -224,6 +224,7 @@ def create_spark_session(app_name: str = "CryptoLakehouse-SpeedLayer"):
     builder = (
         SparkSession.builder.appName(app_name)
         .master(master_url)
+        .config("spark.sql.session.timeZone", "UTC")
         .config("spark.sql.shuffle.partitions", "4")
         .config("spark.default.parallelism", "4")
         .config("spark.sql.streaming.forceDeleteTempCheckpointLocation", "true")

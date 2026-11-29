@@ -20,7 +20,7 @@ import csv
 from dataclasses import dataclass, asdict
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 from src.data_quality.dq_checks import QualityReport
 from src.utils.logger import setup_logger
@@ -30,6 +30,8 @@ logger = setup_logger("dq_metrics")
 Record = Dict[str, Any]
 ROOT_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_METRICS_CSV = ROOT_DIR / "results" / "logs" / "dq_metrics.csv"
+# Loi tiem vao nhung gia tri van hop le: Gate cho qua la dung, khong tinh la False Negative
+VALUE_PRESERVING_FAULTS = {"late_data", "out_of_order", "duplicate"}
 
 
 @dataclass
@@ -118,8 +120,13 @@ class DQMetricsCollector:
         rejected_records: List[Record],
         batch_run_id: str = "",
         timestamp: Optional[datetime] = None,
+        duplicates_removed: int = 0,
     ) -> DQMetricsSummary:
         """Danh gia nang luc phat hien va cach ly loi khi co FaultInjector.
+
+        Chi loi lam hong gia tri (schema_invalid) moi la "duong tinh" Gate phai bat.
+        late_data / out_of_order / duplicate giu nguyen gia tri hop le nen Gate cho qua
+        la dung (TN); duplicate do buoc khu trung xu ly, truyen qua duplicates_removed.
 
         So sanh Ground Truth (is_injected) voi ket qua phan loai cua DQ Gate:
           - TP (True Positive) : Ban ghi bi bom loi va bi Gate bat dung (nam trong rejected)
@@ -134,12 +141,14 @@ class DQMetricsCollector:
         total = len(clean_records) + len(rejected_records)
 
         # 1. Dem trong rejected_records
-        tp = sum(1 for r in rejected_records if bool(r.get("is_injected", False)))
-        fp = sum(1 for r in rejected_records if not bool(r.get("is_injected", False)))
+        def _gate_fault(r: Record) -> bool:
+            return bool(r.get("is_injected", False)) and r.get("fault_type") not in VALUE_PRESERVING_FAULTS
+
+        tp = sum(1 for r in rejected_records if _gate_fault(r))
+        fp = len(rejected_records) - tp
 
         # 2. Dem trong clean_records
-        fn = sum(1 for r in clean_records if bool(r.get("is_injected", False)))
-        tn = sum(1 for r in clean_records if not bool(r.get("is_injected", False)))
+        fn = sum(1 for r in clean_records if _gate_fault(r))
 
         injected_total = tp + fn
         precision = round(tp / (tp + fp), 4) if (tp + fp) > 0 else 1.0
@@ -158,10 +167,13 @@ class DQMetricsCollector:
             total_records=total,
             valid_records=len(clean_records),
             rejected_records=len(rejected_records),
-            duplicates_removed=0,
+            duplicates_removed=duplicates_removed,
             pass_rate=pass_rate,
             rejection_rate=rej_rate,
-            duplicate_rate=0.0,
+            duplicate_rate=(
+                round(duplicates_removed / (total + duplicates_removed) * 100.0, 2)
+                if duplicates_removed > 0 else 0.0
+            ),
             precision=precision,
             recall=recall,
             f1_score=f1,

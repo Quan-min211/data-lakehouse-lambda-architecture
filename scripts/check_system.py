@@ -21,7 +21,6 @@ Hien thi bang tong hop PASS/FAIL mau sac.
 from __future__ import annotations
 
 import importlib
-import os
 import socket
 import sys
 import time

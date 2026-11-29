@@ -8,7 +8,7 @@ sync_tidb_cloud.py
      - Kho đối tượng MinIO S3 (các tệp Parquet của bảng Iceberg Bronze nếu Docker đang bật)
   3. Nạp theo từng lô (chunk 3,000 dòng/lần) lên `lakehouse_dbt.raw_crypto_trades` để không tốn RAM
      và không vượt giới hạn gói tin mạng, đồng thời đồng bộ thêm các bảng tổng hợp từ ClickHouse
-     (`batch_agg`, `speed_agg`, `quarantine_trades`, `batch_watermarks`) nếu ClickHouse đang chạy.
+     (`batch_agg`, `speed_agg`, `dq_quarantine`) nếu ClickHouse đang chạy.
   4. Chạy `dbt run --target tidb` và `dbt test --target tidb` để xây dựng đầy đủ 3 tầng
      Bronze -> Silver -> Gold ngay trên TiDB Cloud.
 
@@ -26,7 +26,6 @@ import argparse
 import csv
 import json
 import os
-import shutil
 import subprocess
 import sys
 import urllib.parse
@@ -217,6 +216,7 @@ def _iter_all_local_trades() -> Iterator[Tuple[str, Dict[str, Any]]]:
         files = sorted(
             p for p in folder.rglob("*")
             if p.is_file() and p.suffix.lower() in {".csv", ".json", ".jsonl", ".parquet"}
+            and "_klines_" not in p.name  # file nến 1m, không phải giao dịch
         )
         if not files:
             continue
@@ -264,7 +264,10 @@ def _query_clickhouse_jsonl(sql: str) -> List[Dict[str, Any]]:
     ch_host = os.getenv("CLICKHOUSE_HOST_LOCAL", "localhost")
     ch_port = int(os.getenv("CLICKHOUSE_PORT", "8123"))
     url = f"http://{ch_host}:{ch_port}/?query=" + urllib.parse.quote(f"{sql} FORMAT JSONEachRow")
-    req = urllib.request.Request(url, method="GET")
+    headers = {"X-ClickHouse-User": os.getenv("CLICKHOUSE_USER", "default")}
+    if os.getenv("CLICKHOUSE_PASSWORD"):
+        headers["X-ClickHouse-Key"] = os.getenv("CLICKHOUSE_PASSWORD", "")
+    req = urllib.request.Request(url, method="GET", headers=headers)
     with urllib.request.urlopen(req, timeout=8) as resp:
         body = resp.read().decode("utf-8", errors="replace")
     rows = []
@@ -290,10 +293,13 @@ def _sync_clickhouse_serving_tables(conn: Any, database: str, truncate_first: bo
         cur.execute(f"USE `{database}`;")
 
         # 1. batch_agg & speed_agg
-        for ch_tbl, tidb_tbl in [("lakehouse.batch_agg", "ch_batch_agg"), ("lakehouse.speed_agg", "ch_speed_agg")]:
+        ch_db = os.getenv("CLICKHOUSE_DATABASE", os.getenv("CLICKHOUSE_DB", "lakehouse"))
+        for ch_tbl, tidb_tbl in [(f"{ch_db}.batch_agg", "ch_batch_agg"), (f"{ch_db}.speed_agg", "ch_speed_agg")]:
             try:
-                rows = _query_clickhouse_jsonl(f"SELECT * FROM {ch_tbl}")
-            except Exception:
+                # FINAL: ReplacingMergeTree giữ nhiều revision, chỉ lấy bản mới nhất
+                rows = _query_clickhouse_jsonl(f"SELECT * FROM {ch_tbl} FINAL")
+            except Exception as exc:
+                print(f"      -> [CẢNH BÁO] Không đọc được `{ch_tbl}`: {exc}")
                 continue
 
             cur.execute(
@@ -327,8 +333,8 @@ def _sync_clickhouse_serving_tables(conn: Any, database: str, truncate_first: bo
                 params = [
                     (
                         str(r.get("symbol", "")),
-                        str(r.get("window_start", ""))[:19],
-                        str(r.get("window_end", ""))[:19],
+                        str(r.get("window_start", "")),  # giữ mili-giây cho DATETIME(3)
+                        str(r.get("window_end", "")),
                         float(r.get("open_price") or 0),
                         float(r.get("high_price") or 0),
                         float(r.get("low_price") or 0),
@@ -346,7 +352,7 @@ def _sync_clickhouse_serving_tables(conn: Any, database: str, truncate_first: bo
 
         # 2. quarantine_trades
         try:
-            q_rows = _query_clickhouse_jsonl("SELECT * FROM lakehouse.quarantine_trades")
+            q_rows = _query_clickhouse_jsonl(f"SELECT * FROM {ch_db}.dq_quarantine")
             cur.execute(
                 """
                 CREATE TABLE IF NOT EXISTS ch_quarantine_trades (
@@ -366,22 +372,31 @@ def _sync_clickhouse_serving_tables(conn: Any, database: str, truncate_first: bo
                     INSERT INTO ch_quarantine_trades (trade_id, symbol, price, quantity, reason, quarantined_at)
                     VALUES (%s, %s, %s, %s, %s, %s)
                 """
+                # dq_quarantine lưu mọi trường dạng String (kể cả giá trị rác) -> ép kiểu an toàn
                 q_params = [
                     (
-                        int(r.get("trade_id") or 0),
-                        str(r.get("symbol") or ""),
-                        float(r.get("price") or 0),
-                        float(r.get("quantity") or 0),
-                        str(r.get("reason") or r.get("error_reason") or "")[:128],
-                        str(r.get("quarantined_at") or r.get("ingested_at") or "")[:64],
+                        _to_number(r.get("trade_id"), int),
+                        str(r.get("symbol") or "")[:32],
+                        _to_number(r.get("price"), float),
+                        _to_number(r.get("quantity"), float),
+                        str(r.get("dq_error") or "")[:128],
+                        str(r.get("quarantined_at") or "")[:64],
                     )
                     for r in q_rows
                 ]
                 for i in range(0, len(q_params), CHUNK_SIZE):
                     cur.executemany(q_sql, q_params[i : i + CHUNK_SIZE])
                 print(f"      -> Đã đồng bộ {len(q_params):,} bản ghi cách ly sang `{database}.ch_quarantine_trades`.")
-        except Exception:
-            pass
+        except Exception as exc:
+            print(f"      -> [CẢNH BÁO] Đồng bộ dq_quarantine thất bại: {exc}")
+
+
+def _to_number(value: Any, cast: Any) -> Any:
+    """Ép kiểu số, trả None nếu giá trị rỗng/không hợp lệ."""
+    try:
+        return cast(float(value)) if cast is int else cast(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def sync_to_tidb(max_rows: Optional[int] = None, truncate_first: bool = False) -> bool:
@@ -459,11 +474,19 @@ def sync_to_tidb(max_rows: Optional[int] = None, truncate_first: bool = False) -
             total_inserted = 0
             source_counts: Dict[str, int] = {}
             chunk: List[Tuple[Any, ...]] = []
+            # raw/mock/silver_store/MinIO chồng lấn nhau; bảng không có khóa duy nhất nên chống trùng tại đây
+            seen_keys: set = set()
+            skipped_dupes = 0
 
             for src_label, raw_rec in _iter_all_local_trades():
                 tup = _normalize_trade_tuple(raw_rec, default_run_id=src_label)
                 if tup is None:
                     continue
+                key = (tup[1], tup[0])  # (symbol, trade_id)
+                if key in seen_keys:
+                    skipped_dupes += 1
+                    continue
+                seen_keys.add(key)
                 chunk.append(tup)
                 source_counts[src_label] = source_counts.get(src_label, 0) + 1
 
@@ -482,6 +505,9 @@ def sync_to_tidb(max_rows: Optional[int] = None, truncate_first: bool = False) -
                 chunk.clear()
 
             print(f"      -> Hoàn tất nạp {total_inserted:,} bản ghi vào `raw_crypto_trades`! Chi tiết nguồn: {source_counts}")
+            print(f"      -> Bỏ qua {skipped_dupes:,} bản ghi trùng (symbol, trade_id) giữa các nguồn.")
+            if not truncate_first:
+                print("      -> [LƯU Ý] Không dùng --truncate: bản ghi của lần chạy trước vẫn còn và có thể bị trùng.")
 
         # Đồng bộ thêm các bảng tổng hợp của ClickHouse nếu container ClickHouse đang chạy
         _sync_clickhouse_serving_tables(conn, database=database, truncate_first=truncate_first)

@@ -13,7 +13,6 @@ Script kiểm tra & xác thực khả năng chạy dbt models qua Spark Thrift S
 
 from __future__ import annotations
 
-import os
 import socket
 import subprocess
 import sys

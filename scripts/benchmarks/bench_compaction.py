@@ -47,7 +47,7 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 # ── path setup ──────────────────────────────────────────────────────────────
 ROOT_DIR = Path(__file__).resolve().parents[2]

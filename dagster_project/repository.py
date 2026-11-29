@@ -198,6 +198,7 @@ def clickhouse_quarantine_sync(context, silver: Dict[str, Any]) -> Output[Dict[s
         value={
             "batch_run_id": silver["batch_run_id"],
             "rows_inserted": rows_inserted,
+            "persisted": rows_inserted == len(silver["rejected_records"]),
         },
         metadata={
             "rows_inserted": MetadataValue.int(rows_inserted),
@@ -247,7 +248,8 @@ def clickhouse_batch_sync(context, gold: Dict[str, Any]) -> Output[Dict[str, Any
             "reconciled_audit_rows": reconciled_audit_rows,
             "watermark": gold["watermark"],
             "candles_count": len(gold["candles"]),
-            "clickhouse_available": sync.get_client() is not None,
+            # insert tra 0 khi mat ket noi (ke ca giua chung) -> chi coi la ben vung khi ghi du
+            "persisted": rows_inserted == len(gold["candles"]),
             "kafka_read": gold.get("kafka_read"),
         },
         metadata={
@@ -260,7 +262,11 @@ def clickhouse_batch_sync(context, gold: Dict[str, Any]) -> Output[Dict[str, Any
 
 
 @asset(
-    ins={"ch_sync": AssetIn("clickhouse_batch_sync")},
+    ins={
+        "ch_sync": AssetIn("clickhouse_batch_sync"),
+        # Phu thuoc tuan tu: quarantine ghi loi thi khong duoc commit offset Kafka
+        "quarantine": AssetIn("clickhouse_quarantine_sync"),
+    },
     group_name="lakehouse_batch",
     description="Update lakehouse.system_watermark for Query Merger routing.",
     metadata={
@@ -268,7 +274,9 @@ def clickhouse_batch_sync(context, gold: Dict[str, Any]) -> Output[Dict[str, Any
         "serving_impact": "Separates reconciled batch windows from provisional speed windows",
     },
 )
-def system_watermark_sync(context, ch_sync: Dict[str, Any]) -> Output[Dict[str, Any]]:
+def system_watermark_sync(
+    context, ch_sync: Dict[str, Any], quarantine: Dict[str, Any]
+) -> Output[Dict[str, Any]]:
     """Advance the batch watermark in ClickHouse."""
     watermark = ch_sync.get("watermark")
     synced = False
@@ -279,10 +287,10 @@ def system_watermark_sync(context, ch_sync: Dict[str, Any]) -> Output[Dict[str, 
 
     # Buoc cuoi cua job: lo du lieu da ghi ben vung -> moi commit offset Kafka (at-least-once)
     offsets_committed = False
-    if ch_sync.get("clickhouse_available", False):
+    if ch_sync.get("persisted", False) and quarantine.get("persisted", False):
         offsets_committed = commit_kafka_offsets(ch_sync.get("kafka_read"))
     elif ch_sync.get("kafka_read") is not None:
-        context.log.warning("ClickHouse khong kha dung: khong commit offset Kafka, lo se duoc doc lai.")
+        context.log.warning("Ghi ClickHouse chua du (batch_agg/dq_quarantine): khong commit offset Kafka, lo se duoc doc lai.")
 
     return Output(
         value={

@@ -162,6 +162,56 @@ class TestFaultInjector(unittest.TestCase):
         self.assertEqual(injector.pending_out_of_order, [])
 
 
+class TestAuditFixesIngestion(unittest.TestCase):
+    """Các lỗi phát hiện trong báo cáo kiểm toán (Nhóm 1)."""
+
+    def test_from_binance_raw_treats_none_as_missing(self):
+        event = TradeEvent.from_binance_raw({"s": "BTCUSDT", "a": 5, "p": None, "q": None, "T": None})
+        self.assertEqual(event.price, 0.0)
+        self.assertEqual(event.trade_time, 0)
+
+    def test_rates_over_one_rejected(self):
+        with self.assertRaises(ValueError):
+            FaultInjector(duplicate_rate=0.6, late_data_rate=0.6)
+
+    def test_out_of_order_buffer_is_bounded(self):
+        from src.ingestion.fault_injector import MAX_PENDING_OUT_OF_ORDER
+        injector = FaultInjector(out_of_order_rate=1.0)
+        evt = TradeEvent(trade_id=1, symbol="BTCUSDT", price=1.0, quantity=1.0,
+                         trade_time=1700000000000, is_buyer_maker=False)
+        for _ in range(MAX_PENDING_OUT_OF_ORDER + 50):
+            injector.process_event(evt)
+        self.assertEqual(len(injector.pending_out_of_order), MAX_PENDING_OUT_OF_ORDER)
+
+    def test_injected_duplicate_does_not_beat_original(self):
+        from src.data_quality.dq_checks import clean_and_deduplicate
+        evt = TradeEvent(trade_id=7, symbol="BTCUSDT", price=1.0, quantity=1.0,
+                         trade_time=1700000000000, is_buyer_maker=False)
+        out = FaultInjector(duplicate_rate=1.0).process_event(evt)
+        clean, _, _ = clean_and_deduplicate([e.to_dict() for e in out])
+        self.assertEqual(len(clean), 1)
+        self.assertFalse(clean[0]["is_injected"])
+
+    def test_message_missing_quantity_goes_to_dlq(self):
+        from src.ingestion.binance_ws import BinanceWebSocketProducer
+
+        class _Prod:
+            def __init__(self):
+                self.dlq, self.trades = [], []
+
+            def send_dlq(self, e):
+                self.dlq.append(e)
+
+            def send_trade(self, e):
+                self.trades.append(e)
+
+        prod = _Prod()
+        ws = BinanceWebSocketProducer(kafka_producer=prod, enable_auto_backfill=False)
+        ws.on_message(None, '{"data": {"s": "BTCUSDT", "a": 1, "p": "1.0", "T": 1700000000000}}')
+        self.assertEqual(len(prod.dlq), 1)
+        self.assertEqual(prod.trades, [])
+
+
 class _FakeFuture:
     """Future tối giản ghi lại errback để kiểm thử lỗi gửi bất đồng bộ."""
 

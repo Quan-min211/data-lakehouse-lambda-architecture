@@ -25,11 +25,6 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
-try:
-    import urllib.request
-except ImportError:
-    pass
-
 # Tu dong tim va them PySpark & Py4J vao sys.path neu chay trong Spark container (/opt/spark)
 for _base in [os.environ.get("SPARK_HOME", "/opt/spark"), "/opt/spark", "/usr/local/spark"]:
     _p = Path(_base) / "python"
@@ -47,7 +42,8 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../.
 
 from src.batch_layer.clickhouse_sync import ClickHouseBatchSync
 from src.batch_layer.silver_store import SilverTradeStore
-from src.data_quality.dq_checks import QualityReport, clean_and_deduplicate
+from src.data_quality.dq_checks import QualityReport, clean_and_deduplicate, normalize_trade_record
+from src.speed_layer.metrics_calculator import PRICE_DECIMALS
 from src.speed_layer.spike_detector import SpikeDetector
 from src.utils.logger import setup_logger
 from src.utils.reconciliation import classify_window, volume_drift_pct
@@ -193,7 +189,6 @@ def read_kafka_records(
         consumer = KafkaConsumer(
             bootstrap_servers=brokers,
             enable_auto_commit=False,
-            value_deserializer=lambda b: json.loads(b.decode("utf-8", errors="ignore")),
             consumer_timeout_ms=poll_timeout_ms,
             request_timeout_ms=5000,
             api_version_auto_timeout_ms=5000,
@@ -231,8 +226,14 @@ def read_kafka_records(
             for tp, messages in batch.items():
                 key = f"{tp.topic}:{tp.partition}"
                 for msg in messages:
-                    if isinstance(msg.value, dict):
-                        records.append(msg.value)
+                    # Parse tai day (khong dung value_deserializer): mot tin rac se lam poll() nem loi
+                    # mai mai tai cung offset. Tin rac van duoc dua xuong DQ de vao quarantine.
+                    text = (msg.value or b"").decode("utf-8", errors="replace")
+                    try:
+                        value = json.loads(text)
+                    except ValueError:
+                        value = None
+                    records.append(value if isinstance(value, dict) else {"raw_value": text})
                     new_offsets[key] = msg.offset + 1
                 if new_offsets.get(key, 0) < end_offsets.get(tp, 0):
                     reached_end = False
@@ -304,19 +305,24 @@ def aggregate_gold_candles(records: Iterable[Dict[str, Any]]) -> List[Dict[str, 
         volume = sum(quantities)
         vwap = sum(price * qty for price, qty in zip(prices, quantities)) / volume if volume else 0.0
 
+        ohlc = {
+            "open_price": prices[0],
+            "high_price": max(prices),
+            "low_price": min(prices),
+            "close_price": prices[-1],
+        }
+        # Tinh is_spike truoc khi lam tron, giong Speed Layer
+        is_spike = spike_detector.is_spike_python(ohlc)
         candle = {
             "symbol": symbol,
             "window_start": window_start,
             "window_end": window_start + timedelta(minutes=1),
-            "open_price": round(prices[0], 4),
-            "high_price": round(max(prices), 4),
-            "low_price": round(min(prices), 4),
-            "close_price": round(prices[-1], 4),
+            **{k: round(v, PRICE_DECIMALS) for k, v in ohlc.items()},
             "volume": round(volume, 6),
             "trade_count": len(ordered),
-            "vwap": round(vwap, 4),
+            "vwap": round(vwap, PRICE_DECIMALS),
+            "is_spike": is_spike,
         }
-        candle["is_spike"] = spike_detector.is_spike_python(candle)
         candles.append(candle)
 
     return sorted(candles, key=lambda row: (row["symbol"], row["window_start"]))
@@ -501,8 +507,22 @@ def write_bronze_to_iceberg(
             StructField("is_injected",   BooleanType(), True),
             StructField("fault_type",    StringType(),  True),
         ])
+        # Schema Bronze co cot NOT NULL kieu so: ep kieu truoc (CSV cho ra str), ban ghi khong
+        # ep duoc thi bo qua o Bronze; chung van di qua DQ Gate va vao dq_quarantine.
+        typed_records = []
+        for record in records:
+            try:
+                typed_records.append(normalize_trade_record(record))
+            except (ValueError, TypeError, KeyError):
+                pass
+        skipped = len(records) - len(typed_records)
+        if skipped:
+            logger.warning("Bronze: bo qua %d/%d ban ghi tho khong ep duoc kieu (da chuyen DQ quarantine)",
+                           skipped, len(records))
+        if not typed_records:
+            return None
         spark = get_spark_session("LambdaLakehouse-BatchPipeline")
-        df = spark.createDataFrame(records, schema=schema)
+        df = spark.createDataFrame(typed_records, schema=schema)
         manager = IcebergTableManager(spark)
         result = manager.write_to_bronze(df, batch_run_id=batch_run_id)
         logger.info(
@@ -588,7 +608,7 @@ def sync_reconciliation_audit(
                 s_vwap = float(s["vwap"]) if s else 0.0
                 drift = volume_drift_pct(b_vol, s_vol) if s else None
                 vol_drift = drift if drift is not None else 0.0
-                vwap_err = round(abs(s_vwap - b_vwap), 4) if s else 0.0
+                vwap_err = round(abs(s_vwap - b_vwap), 4) if s else 0.0  # cung lam tron voi query_merger (classify_window)
 
                 # Cung quy tac voi GET /api/reconciliation (src/utils/reconciliation.py)
                 status = classify_window(
@@ -694,8 +714,8 @@ def run_batch_pipeline(
         if watermark is not None:
             watermark_synced = sync.update_watermark(watermark)
             effective_watermark = sync.get_current_watermark() or watermark
-        # ClickHouse khong ket noi duoc thi insert tra ve 0 thay vi nem loi -> khong commit offset
-        persisted = sync.get_client() is not None
+        # Chi commit offset khi moi dong da ghi that (insert tra 0 khi mat ket noi, ke ca giua chung)
+        persisted = clickhouse_rows == len(candles) and quarantine_rows == len(rejected_records)
         elapsed_s = time.perf_counter() - t0
         reconciled_audit_rows = sync_reconciliation_audit(
             sync=sync,

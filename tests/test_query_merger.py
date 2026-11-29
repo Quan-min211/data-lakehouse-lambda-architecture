@@ -11,7 +11,7 @@ Bộ Unit Test kiểm thử thuật toán Auto-Correcting Query Merger:
 """
 
 import unittest
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 from fastapi.testclient import TestClient
 
 from src.serving_layer.schemas import CandleStatus, QueryCase
@@ -338,6 +338,11 @@ class TestFastAPIRoutes(unittest.TestCase):
         ])
         query_merger.ch_client.set_mock_data("speed_agg", [])
         self.client = TestClient(app)
+
+    def tearDown(self):
+        # Tra lai trang thai singleton de khong ro sang test khac
+        query_merger.watermark_reader.set_mock_watermark(None)
+        query_merger.ch_client._mock_data = {}
 
     def test_health_check(self):
         resp = self.client.get("/health")

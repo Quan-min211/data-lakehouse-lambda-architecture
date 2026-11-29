@@ -6,9 +6,7 @@ Chay tien trinh Apache Spark Structured Streaming cho Tang Toc Do (Speed Layer).
 - Tinh toan micro-batch nen 1 phut va VWAP thoi gian thuc
 """
 
-import os
 import sys
-import time
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")

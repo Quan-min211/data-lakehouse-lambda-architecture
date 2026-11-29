@@ -26,10 +26,10 @@ logger = setup_logger("clickhouse_batch_sync")
 class ClickHouseBatchSync:
     """Write reconciled batch aggregates and watermarks to ClickHouse."""
 
-    DDL_INIT_DATABASE = "CREATE DATABASE IF NOT EXISTS lakehouse;"
+    DDL_INIT_DATABASE = "CREATE DATABASE IF NOT EXISTS {db};"
 
     DDL_INIT_BATCH_AGG = """
-    CREATE TABLE IF NOT EXISTS lakehouse.batch_agg
+    CREATE TABLE IF NOT EXISTS {db}.batch_agg
     (
         symbol          LowCardinality(String),
         window_start    DateTime64(3, 'UTC'),
@@ -51,7 +51,7 @@ class ClickHouseBatchSync:
     """
 
     DDL_INIT_WATERMARK = """
-    CREATE TABLE IF NOT EXISTS lakehouse.system_watermark
+    CREATE TABLE IF NOT EXISTS {db}.system_watermark
     (
         layer           String,
         watermark_time  DateTime64(3, 'UTC'),
@@ -62,7 +62,7 @@ class ClickHouseBatchSync:
     """
 
     DDL_INIT_QUARANTINE = """
-    CREATE TABLE IF NOT EXISTS lakehouse.dq_quarantine
+    CREATE TABLE IF NOT EXISTS {db}.dq_quarantine
     (
         batch_run_id    String,
         trade_id        String,
@@ -80,7 +80,7 @@ class ClickHouseBatchSync:
     """
 
     DDL_INIT_RECONCILIATION_METRICS = """
-    CREATE TABLE IF NOT EXISTS lakehouse.reconciliation_audit_metrics
+    CREATE TABLE IF NOT EXISTS {db}.reconciliation_audit_metrics
     (
         run_id                      String,
         symbol                      LowCardinality(String),
@@ -146,11 +146,11 @@ class ClickHouseBatchSync:
         client = self.get_client()
         if client is None:
             return False
-        client.command(self.DDL_INIT_DATABASE)
-        client.command(self.DDL_INIT_BATCH_AGG)
-        client.command(self.DDL_INIT_WATERMARK)
-        client.command(self.DDL_INIT_QUARANTINE)
-        client.command(self.DDL_INIT_RECONCILIATION_METRICS)
+        client.command(self.DDL_INIT_DATABASE.format(db=self.database))
+        client.command(self.DDL_INIT_BATCH_AGG.format(db=self.database))
+        client.command(self.DDL_INIT_WATERMARK.format(db=self.database))
+        client.command(self.DDL_INIT_QUARANTINE.format(db=self.database))
+        client.command(self.DDL_INIT_RECONCILIATION_METRICS.format(db=self.database))
         return True
 
     def insert_batch_aggregates(self, candles: Iterable[Dict[str, Any]], batch_run_id: str) -> int:
@@ -171,7 +171,6 @@ class ClickHouseBatchSync:
         if client is None:
             return 0
 
-        self.initialize_tables()
         now_utc = datetime.now(timezone.utc)
         data: List[List[Any]] = []
         for row in rows:
@@ -191,25 +190,31 @@ class ClickHouseBatchSync:
                 now_utc,
             ])
 
-        client.insert(
-            "lakehouse.batch_agg",
-            data,
-            column_names=[
-                "symbol",
-                "window_start",
-                "window_end",
-                "open_price",
-                "high_price",
-                "low_price",
-                "close_price",
-                "volume",
-                "trade_count",
-                "vwap",
-                "is_spike",
-                "batch_run_id",
-                "created_at",
-            ],
-        )
+        try:
+            self.initialize_tables()
+            client.insert(
+                f"{self.database}.batch_agg",
+                data,
+                column_names=[
+                    "symbol",
+                    "window_start",
+                    "window_end",
+                    "open_price",
+                    "high_price",
+                    "low_price",
+                    "close_price",
+                    "volume",
+                    "trade_count",
+                    "vwap",
+                    "is_spike",
+                    "batch_run_id",
+                    "created_at",
+                ],
+            )
+        except Exception as exc:
+            # Mat ket noi giua chung: tra 0 de nguoi goi khong commit offset Kafka
+            logger.warning("Ghi batch_agg that bai: %s", exc)
+            return 0
         logger.info("Inserted %s batch candles into lakehouse.batch_agg", len(data))
         return len(data)
 
@@ -242,7 +247,6 @@ class ClickHouseBatchSync:
         if client is None:
             return 0
 
-        self.initialize_tables()
         now_utc = datetime.now(timezone.utc)
         data: List[List[Any]] = []
         for rec in rows:
@@ -258,21 +262,26 @@ class ClickHouseBatchSync:
                 now_utc,
             ])
 
-        client.insert(
-            "lakehouse.dq_quarantine",
-            data,
-            column_names=[
-                "batch_run_id",
-                "trade_id",
-                "symbol",
-                "price",
-                "quantity",
-                "trade_time",
-                "dq_error",
-                "raw_record",
-                "quarantined_at",
-            ],
-        )
+        try:
+            self.initialize_tables()
+            client.insert(
+                f"{self.database}.dq_quarantine",
+                data,
+                column_names=[
+                    "batch_run_id",
+                    "trade_id",
+                    "symbol",
+                    "price",
+                    "quantity",
+                    "trade_time",
+                    "dq_error",
+                    "raw_record",
+                    "quarantined_at",
+                ],
+            )
+        except Exception as exc:
+            logger.warning("Ghi dq_quarantine that bai: %s", exc)
+            return 0
         logger.info(
             "Quarantined %s rejected records into lakehouse.dq_quarantine (run=%s)",
             len(data),
@@ -287,7 +296,7 @@ class ClickHouseBatchSync:
             return None
         try:
             res = client.query(
-                "SELECT max(watermark_time), count() FROM lakehouse.system_watermark WHERE layer = {layer:String}",
+                f"SELECT max(watermark_time), count() FROM {self.database}.system_watermark WHERE layer = {{layer:String}}",
                 parameters={"layer": layer},
             )
         except Exception as exc:
@@ -325,7 +334,7 @@ class ClickHouseBatchSync:
             )
             return False
         client.insert(
-            "lakehouse.system_watermark",
+            f"{self.database}.system_watermark",
             [[layer, watermark_time, datetime.now(timezone.utc)]],
             column_names=["layer", "watermark_time", "updated_at"],
         )
@@ -392,7 +401,7 @@ class ClickHouseBatchSync:
                 now_utc,
             ])
 
-        client.insert("lakehouse.reconciliation_audit_metrics", data, column_names=columns)
+        client.insert(f"{self.database}.reconciliation_audit_metrics", data, column_names=columns)
         logger.info(
             "Inserted %d metric rows into lakehouse.reconciliation_audit_metrics (run=%s)",
             len(data), run_id

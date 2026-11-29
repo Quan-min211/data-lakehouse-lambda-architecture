@@ -17,7 +17,6 @@ Usage:
 
 import json
 import csv
-import os
 import time
 import argparse
 import logging

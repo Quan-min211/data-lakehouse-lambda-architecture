@@ -23,11 +23,18 @@ const COIN_BASE_PRICES = {
 
 const DEFAULT_RENDER_API_URL = "https://lambda-lakehouse-api.onrender.com";
 
+// Moi chuoi lay tu API phai qua escHtml truoc khi chen vao innerHTML (chong XSS)
+function escHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[ch]);
+}
+
 function getInitialApiUrl() {
     try {
+        // Khong luu ?api= vao localStorage: mot link doc hai se ghim API gia mao vinh vien
         const paramUrl = new URLSearchParams(window.location.search).get("api");
-        if (paramUrl && paramUrl.trim()) {
-            localStorage.setItem("lh_serving_api_url", paramUrl.trim());
+        if (paramUrl && /^https?:\/\//i.test(paramUrl.trim())) {
             return paramUrl.trim();
         }
     } catch (_) {}
@@ -554,7 +561,7 @@ function renderTickerHeader() {
     const baseCoin = sym.replace("USDT", "");
 
     document.getElementById("ticker-symbol-label").innerHTML =
-        `<strong class="text-slate-900 text-[15px]">${baseCoin}</strong> / USDT · 1m`;
+        `<strong class="text-slate-900 text-[15px]">${escHtml(baseCoin)}</strong> / USDT · 1m`;
 
     if (!rows.length) return;
 
@@ -885,7 +892,7 @@ function renderReconciliationTab() {
                 return `<tr>
                     <td>${fmtTimeShort(r.window_start)}</td>
                     <td>${fmtTimeShort(r.window_end)}</td>
-                    <td><span class="lh-badge ${st.cls}">${st.text}</span></td>
+                    <td><span class="lh-badge ${st.cls}">${escHtml(st.text)}</span></td>
                     <td class="text-right">${r.batch_vwap != null ? fmtPrice(r.batch_vwap) : "--"}</td>
                     <td class="text-right">${r.speed_vwap != null ? fmtPrice(r.speed_vwap) : "--"}</td>
                     <td class="text-right">${r.vwap_delta != null ? fmtNum(r.vwap_delta, 4) : "--"}</td>
@@ -1094,7 +1101,26 @@ function renderBenchmarkTab() {
 
 /* ==================== TAB 3: DATA QUALITY ==================== */
 
+// Bo loc giao dien -> cac ma loi tuong ung (ma mau INVALID_* va ma dq_error that)
+const DQ_FILTER_CODES = {
+    INVALID_PRICE: ["INVALID_PRICE", "price_non_positive", "price_not_finite"],
+    INVALID_QUANTITY: ["INVALID_QUANTITY", "quantity_non_positive", "quantity_not_finite"],
+    INVALID_TRADE_ID: ["INVALID_TRADE_ID", "trade_id_negative"],
+    MISSING_SYMBOL: ["MISSING_SYMBOL", "symbol_empty"]
+};
+
+function dqReasonCode(r) {
+    return String(r.dq_error || r.reason || r.error_reason || "");
+}
+
 const DQ_REASON_VI = {
+    price_non_positive: "Giá không hợp lệ (≤ 0)",
+    price_not_finite: "Giá không hữu hạn (NaN/∞)",
+    quantity_non_positive: "Khối lượng không hợp lệ (≤ 0)",
+    quantity_not_finite: "Khối lượng không hữu hạn (NaN/∞)",
+    trade_id_negative: "Mã giao dịch không hợp lệ",
+    symbol_empty: "Thiếu thông tin cặp giao dịch",
+    trade_time_non_positive: "Thời gian giao dịch không hợp lệ",
     INVALID_PRICE: "Giá không hợp lệ (≤ 0)",
     INVALID_QUANTITY: "Khối lượng không hợp lệ (≤ 0)",
     INVALID_TRADE_ID: "Mã giao dịch không hợp lệ",
@@ -1126,8 +1152,8 @@ function renderDataQualityTab() {
     }
 
     const filtered = items.filter((r) => {
-        const code = String(r.reason || r.error_reason || "");
-        if (reasonFilter !== "ALL" && !code.includes(reasonFilter)) return false;
+        const code = dqReasonCode(r);
+        if (reasonFilter !== "ALL" && !(DQ_FILTER_CODES[reasonFilter] || [reasonFilter]).some((c) => code.includes(c))) return false;
         return true;
     });
 
@@ -1137,15 +1163,15 @@ function renderDataQualityTab() {
     } else {
         tbody.innerHTML = filtered
             .map((r) => {
-                const rawReason = String(r.reason || r.error_reason || "Vi phạm quy tắc dữ liệu");
+                const rawReason = dqReasonCode(r) || "Vi phạm quy tắc dữ liệu";
                 const viReason = DQ_REASON_VI[rawReason] || rawReason;
                 return `<tr>
                     <td>${fmtDateTimeUTC(r.quarantined_at || r.ingested_at)}</td>
-                    <td class="font-semibold">${r.symbol || "--"}</td>
-                    <td>${r.trade_id ?? "--"}</td>
-                    <td class="text-right text-rose-600 font-medium">${r.price ?? "--"}</td>
-                    <td class="text-right">${r.quantity ?? "--"}</td>
-                    <td><span class="lh-badge badge-red">${viReason}</span></td>
+                    <td class="font-semibold">${escHtml(r.symbol || "--")}</td>
+                    <td>${escHtml(r.trade_id ?? "--")}</td>
+                    <td class="text-right text-rose-600 font-medium">${escHtml(r.price ?? "--")}</td>
+                    <td class="text-right">${escHtml(r.quantity ?? "--")}</td>
+                    <td><span class="lh-badge badge-red">${escHtml(viReason)}</span></td>
                 </tr>`;
             })
             .join("");
@@ -1155,7 +1181,7 @@ function renderDataQualityTab() {
         const byReason = {};
         const bySymbol = {};
         items.forEach((r) => {
-            const rawReason = String(r.reason || r.error_reason || "Khác");
+            const rawReason = dqReasonCode(r) || "Khác";
             const label = DQ_REASON_VI[rawReason] || rawReason;
             byReason[label] = (byReason[label] || 0) + 1;
             const sym = String(r.symbol || "Khác");
@@ -1226,6 +1252,12 @@ function statusVisual(raw) {
     if (["degraded", "warning", "slow"].includes(s)) {
         return { text: "CẢNH BÁO CHẬM", color: "var(--provisional-amber)" };
     }
+    if (s === "not_deployed") {
+        return { text: "KHÔNG TRIỂN KHAI", color: "#64748B" };
+    }
+    if (s === "unknown") {
+        return { text: "CHƯA RÕ", color: "#64748B" };
+    }
     return { text: "NGẮT KẾT NỐI", color: "var(--down-red)" };
 }
 
@@ -1238,10 +1270,11 @@ function renderSystemTab() {
 
     const services = [
         { name: "Cổng Truy vấn (API)", role: "Hợp nhất kết quả tra cứu", st: STATE.isLive ? (STATE.systemStatus?.status || "ok") : "hibernating" },
-        { name: "Kho Phân tích (ClickHouse)", role: "Lưu trữ nến chuẩn & tạm tính", st: depMap.clickhouse || (STATE.isLive ? "ok" : "hibernating") },
-        { name: "Bộ nhớ Đệm (Redis)", role: "Phục vụ nến thời gian thực", st: depMap.redis || (STATE.isLive ? "ok" : "hibernating") },
-        { name: "Luồng Sự kiện (Kafka)", role: "Tiếp nhận giao dịch trực tiếp", st: depMap.kafka || (STATE.isLive ? "ok" : "hibernating") },
-        { name: "Đám mây TiDB Serverless", role: "Chuẩn hóa dữ liệu tự động co giãn", st: STATE.isLive ? "ok" : "scale-to-zero" }
+        // Thieu trong /api/system/status thi la "unknown", khong tu gia dinh "ok"
+        { name: "Kho Phân tích (ClickHouse)", role: "Lưu trữ nến chuẩn & tạm tính", st: depMap.clickhouse || (STATE.isLive ? "unknown" : "hibernating") },
+        { name: "Bộ nhớ Đệm (Redis)", role: "Phục vụ nến thời gian thực", st: depMap.redis || (STATE.isLive ? "unknown" : "hibernating") },
+        { name: "Luồng Sự kiện (Kafka)", role: "Tiếp nhận giao dịch trực tiếp", st: depMap.kafka || (STATE.isLive ? "unknown" : "hibernating") },
+        { name: "Đám mây TiDB Serverless", role: "Chuẩn hóa dữ liệu tự động co giãn", st: depMap.tidb || (STATE.isLive ? "not_deployed" : "scale-to-zero") }
     ];
 
     document.getElementById("sys-services-grid").innerHTML = services
@@ -1289,9 +1322,9 @@ function renderSystemTab() {
                 return `<tr>
                     <td class="lh-num">${fmtDateTimeUTC(a.timestamp)}</td>
                     <td><span class="lh-badge ${sevBadge}">${sevVi}</span></td>
-                    <td class="font-medium">${typeVi}</td>
-                    <td class="font-semibold">${a.symbol || STATE.symbol}</td>
-                    <td class="whitespace-normal">${a.message || "--"}</td>
+                    <td class="font-medium">${escHtml(typeVi)}</td>
+                    <td class="font-semibold">${escHtml(a.symbol || STATE.symbol)}</td>
+                    <td class="whitespace-normal">${escHtml(a.message || "--")}</td>
                 </tr>`;
             })
             .join("");

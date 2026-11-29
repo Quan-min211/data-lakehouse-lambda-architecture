@@ -22,7 +22,6 @@ import json
 import csv
 import math
 import random
-import time
 import argparse
 import logging
 from pathlib import Path

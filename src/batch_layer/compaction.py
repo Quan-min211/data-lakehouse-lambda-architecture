@@ -28,9 +28,8 @@ Sử dụng:
 from __future__ import annotations
 
 import time
-import logging
 from datetime import datetime, timezone, timedelta
-from typing import Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from pyspark.sql import SparkSession
@@ -49,7 +48,6 @@ logger = setup_logger("compaction")
 TARGET_FILE_SIZE_BYTES = 134_217_728    # 128 MB
 MIN_FILE_SIZE_BYTES    = 67_108_864     # 64 MB
 MAX_CONCURRENT_WRITES  = 2
-SNAPSHOT_RETENTION_MS  = 7 * 24 * 3600 * 1000   # 7 ngay
 
 
 def _result_count(result, *field_names: str) -> int:

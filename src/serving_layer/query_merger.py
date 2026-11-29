@@ -199,16 +199,13 @@ class AutoCorrectingQueryMerger:
                     batch_by_ws = {b["window_start"]: b for b in raw_batch}
                     speed_by_ws = {s["window_start"]: s for s in boundary_speed}
                     common_windows = sorted(set(batch_by_ws.keys()) & set(speed_by_ws.keys()))
+                    # Khong co phut chung thi khong co gi de doi soat: tru VWAP cua hai phut
+                    # khac nhau chi do bien dong gia thi truong, khong phai sai so (giu None)
                     if common_windows:
                         latest_ws = common_windows[-1]
-                        last_b = batch_by_ws[latest_ws]
-                        last_s = speed_by_ws[latest_ws]
-                    else:
-                        last_b = raw_batch[-1]
-                        last_s = boundary_speed[-1]
-                    vwap_b = float(last_b.get("vwap", 0.0))
-                    vwap_s = float(last_s.get("vwap", 0.0))
-                    reconciliation_delta = round(abs(vwap_s - vwap_b), 4)
+                        vwap_b = float(batch_by_ws[latest_ws].get("vwap", 0.0))
+                        vwap_s = float(speed_by_ws[latest_ws].get("vwap", 0.0))
+                        reconciliation_delta = round(abs(vwap_s - vwap_b), 4)
 
         candles, duplicate_count = self._dedupe_prefer_batch(candles)
         source_breakdown["deduplicated"] = duplicate_count

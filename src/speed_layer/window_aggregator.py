@@ -15,9 +15,9 @@ Luu y PySpark import:
 
 from __future__ import annotations
 
-from typing import Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
-from src.speed_layer.metrics_calculator import MetricsCalculator
+from src.speed_layer.metrics_calculator import PRICE_DECIMALS, MetricsCalculator
 from src.speed_layer.spike_detector import SpikeDetector
 from src.speed_layer.trade_schema import (
     get_trade_event_spark_schema,
@@ -137,10 +137,15 @@ class WindowAggregator:
             & (F.col("trade_id") >= 0)
             & F.col("symbol").isNotNull()
             & (F.length(F.trim(F.col("symbol"))) > 0)
+            # Spark SQL coi NaN lon hon moi so (ke ca +Infinity), nen "> 0" cho lot NaN/+Inf
             & F.col("price").isNotNull()
+            & ~F.isnan(F.col("price"))
             & (F.col("price") > 0)
+            & (F.col("price") < float("inf"))
             & F.col("quantity").isNotNull()
+            & ~F.isnan(F.col("quantity"))
             & (F.col("quantity") > 0)
+            & (F.col("quantity") < float("inf"))
             & F.col("trade_time").isNotNull()
             & (F.col("trade_time") > 0)
         )
@@ -177,13 +182,13 @@ class WindowAggregator:
                 "symbol",
                 "window_start",
                 "window_end",
-                F.round(F.col("open_price"), 4).alias("open_price"),
-                F.round(F.col("high_price"), 4).alias("high_price"),
-                F.round(F.col("low_price"), 4).alias("low_price"),
-                F.round(F.col("close_price"), 4).alias("close_price"),
+                F.round(F.col("open_price"), PRICE_DECIMALS).alias("open_price"),
+                F.round(F.col("high_price"), PRICE_DECIMALS).alias("high_price"),
+                F.round(F.col("low_price"), PRICE_DECIMALS).alias("low_price"),
+                F.round(F.col("close_price"), PRICE_DECIMALS).alias("close_price"),
                 F.round(F.col("volume"), 6).alias("volume"),
                 F.col("trade_count").cast("long").alias("trade_count"),
-                F.round(F.col("vwap"), 4).alias("vwap"),
+                F.round(F.col("vwap"), PRICE_DECIMALS).alias("vwap"),
                 F.col("is_spike").cast("int").alias("is_spike"),
             )
         )
