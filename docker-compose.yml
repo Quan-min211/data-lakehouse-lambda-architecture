@@ -171,6 +171,8 @@ services:
     mem_limit: 4g
 
   spark-thrift:
+    # Chi dbt dung Thrift Server (6 GB): bat bang `docker compose --profile dbt up -d spark-thrift`
+    profiles: ["dbt"]
     build:
       context: .
       dockerfile: Dockerfile.spark-thrift
@@ -504,6 +506,9 @@ services:
       - SPARK_MASTER_URL=spark://spark-master:7077
       - BATCH_WRITE_ICEBERG=true
       - BATCH_ICEBERG_STRICT=true
+      # Doc giao dich that tu Kafka theo offset thay vi nap lai du lieu mau tinh
+      - BATCH_FROM_KAFKA=true
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
     volumes:
       - ./src:/app/src
       - ./dagster_project:/app/dagster_project
@@ -513,8 +518,8 @@ services:
     depends_on:
       clickhouse:
         condition: service_healthy
-      spark-thrift:
-        condition: service_started
+      kafka:
+        condition: service_healthy
       # SPARK_MASTER_URL tro toi cum Spark va Bronze ghi Iceberg tren MinIO
       spark-master:
         condition: service_started
@@ -527,6 +532,36 @@ services:
     networks:
       - lakehouse-net
     mem_limit: 1g
+
+  # ---------------------------------------------------------------------------
+  # INGESTION PRODUCER — Binance WebSocket -> Kafka (khong tu chay)
+  # Bat bang: docker compose --profile ingestion up -d ingestion-producer
+  # Dung lai anh cua Dagster (requirements.txt da co websocket-client, kafka-python)
+  # ---------------------------------------------------------------------------
+  ingestion-producer:
+    profiles: ["ingestion"]
+    build:
+      context: .
+      dockerfile: Dockerfile.dagster
+    container_name: lakehouse-ingestion-producer
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - PYTHONPATH=/app
+      - PYTHONIOENCODING=utf-8
+    command: ["python", "-u", "scripts/stream_binance_live.py", "--top", "2", "--bootstrap", "kafka:9092"]
+    volumes:
+      - ./src:/app/src
+      - ./scripts:/app/scripts
+      - ./configs:/app/configs:ro
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks:
+      - lakehouse-net
+    mem_limit: 384m
 
 # =============================================================================
 # VOLUMES

@@ -49,21 +49,6 @@ class TradeEvent:
         return json.dumps(self.to_dict())
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "TradeEvent":
-        """Khởi tạo TradeEvent từ dictionary."""
-        return cls(
-            trade_id=int(data["trade_id"]),
-            symbol=str(data["symbol"]).upper(),
-            price=float(data["price"]),
-            quantity=float(data["quantity"]),
-            trade_time=int(data["trade_time"]),
-            is_buyer_maker=bool(data["is_buyer_maker"]),
-            ingestion_time=int(data.get("ingestion_time", int(time.time() * 1000))),
-            is_injected=bool(data.get("is_injected", False)),
-            fault_type=data.get("fault_type", None)
-        )
-
-    @classmethod
     def from_binance_raw(cls, tick: Dict[str, Any]) -> "TradeEvent":
         """Parse và chuẩn hóa từ payload thô aggTrade của Binance WebSocket.
 

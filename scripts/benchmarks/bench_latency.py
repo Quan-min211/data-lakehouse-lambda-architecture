@@ -12,7 +12,10 @@ Muc tieu:
 Kich ban do luong:
   Q1 -- Historical query  : [now-48h, now-24h]  (toan bo nam trong Batch)
   Q2 -- Realtime  query   : [now-5m,  now]      (toan bo nam trong Speed)
-  Q3 -- Hybrid    query   : [now-30m, now]      (cat qua Watermark)
+  Q3 -- Hybrid    query   : [now-30m, now]      (chi cat qua W khi offset < 0.5 gio)
+
+  Voi --watermark-offset-hours 24 (mac dinh, giong dot 2026-11-11) Q3 roi vao
+  Truong hop 2. Dung --watermark-offset-hours 0.25 de Q3 that su la Truong hop 3.
 
 Dau ra:
   results/logs/bench_latency.csv
@@ -31,6 +34,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import math
 import sys
 import time
 from collections import defaultdict
@@ -100,10 +104,11 @@ def _rows_from_result(result) -> int:
 
 
 def _percentile(values: List[float], pct: float) -> float:
+    """Nearest-rank percentile: P99 cua 30 mau la gia tri lon nhat."""
     if not values:
         return 0.0
     sorted_vals = sorted(values)
-    idx = max(0, int(len(sorted_vals) * pct / 100) - 1)
+    idx = max(0, math.ceil(len(sorted_vals) * pct / 100) - 1)
     return round(sorted_vals[idx], 3)
 
 
@@ -182,8 +187,9 @@ def build_time_ranges(now: datetime) -> Dict[str, tuple]:
 def run_benchmark(
     symbols: List[str],
     runs: int,
-    watermark_offset_hours: int,
+    watermark_offset_hours: float,
     reference_time: Optional[datetime] = None,
+    warmup: int = 3,
 ) -> List[Dict[str, Any]]:
     """
     Execute all benchmark runs and return a list of raw result dicts.
@@ -197,6 +203,8 @@ def run_benchmark(
             query windows.  When None (default), the value is auto-detected
             from MAX(window_start) in batch_agg so that queries always scan
             a non-empty time range.
+        warmup: Number of untimed calls per strategy before measuring, so the
+            first sample does not include connection/cache cold start.
 
     Returns:
         List of result dicts with keys matching FIELDNAMES.
@@ -238,6 +246,13 @@ def run_benchmark(
                 "speed_only": [],
                 "lambda":     [],
             }
+
+            for _ in range(warmup):
+                ch_client.query_candles(table="batch_agg", symbol=symbol, start_time=t_start, end_time=t_end)
+                ch_client.query_candles(table="speed_agg", symbol=symbol, start_time=t_start, end_time=t_end)
+                merger.merge_query(symbol=symbol, start_time=t_start, end_time=t_end)
+            case = merger.merge_query(symbol=symbol, start_time=t_start, end_time=t_end).query_case
+            logger.info("  %s | %s -> Query Merger %s", symbol, q_name, getattr(case, "name", case))
 
             for run_id in range(1, runs + 1):
                 ts_str = execution_ts
@@ -410,8 +425,15 @@ def main() -> None:
         help="Danh sach coin symbols. Mac dinh: BTCUSDT ETHUSDT",
     )
     parser.add_argument(
-        "--watermark-offset-hours", type=int, default=24,
-        help="Gio truoc reference_time de dat mock watermark (dung cho Q3 Hybrid). Mac dinh: 24",
+        "--watermark-offset-hours", type=float, default=24,
+        help=(
+            "Gio truoc reference_time de dat mock watermark. Mac dinh 24 (Q3 roi vao "
+            "Truong hop 2); dung 0.25 de Q3 cat qua W (Truong hop 3)."
+        ),
+    )
+    parser.add_argument(
+        "--warmup", type=int, default=3,
+        help="So lan goi khong tinh gio cho moi chien luoc truoc khi do. Mac dinh: 3",
     )
     parser.add_argument(
         "--reference-time",
@@ -449,6 +471,7 @@ def main() -> None:
         runs=args.runs,
         watermark_offset_hours=args.watermark_offset_hours,
         reference_time=ref_time,
+        warmup=args.warmup,
     )
 
     if rows:

@@ -153,6 +153,7 @@ def _file_count_real(spark, table_full_name: str) -> int:
 def run_real_benchmark(
     symbol: str,
     runs: int,
+    warmup: int = 3,
 ) -> List[Dict[str, Any]]:
     """
     Real benchmark using an active Spark + Iceberg cluster.
@@ -160,6 +161,8 @@ def run_real_benchmark(
     Args:
         symbol: Coin symbol filter for the read queries.
         runs: Number of read repetitions before and after compaction.
+        warmup: Untimed reads before each phase, so the first timed read is not
+            a cold JVM/S3 read (the 2026-11-11 run had an 8.7 s cold first read).
 
     Returns:
         List of result rows.
@@ -175,6 +178,7 @@ def run_real_benchmark(
 
     # ── Phase BEFORE ─────────────────────────────────────────────────────────
     logger.info("Phase BEFORE: Do latency truoc compaction (symbol=%s, runs=%d)", symbol, runs)
+    _read_latency_real(spark, BRONZE_FULL_NAME, symbol, warmup)
     before_latencies = _read_latency_real(spark, BRONZE_FULL_NAME, symbol, runs)
     file_count_before = _file_count_real(spark, BRONZE_FULL_NAME)
 
@@ -208,6 +212,7 @@ def run_real_benchmark(
 
     # ── Phase AFTER ──────────────────────────────────────────────────────────
     logger.info("Phase AFTER: Do latency sau compaction (symbol=%s, runs=%d)", symbol, runs)
+    _read_latency_real(spark, BRONZE_FULL_NAME, symbol, warmup)
     after_latencies = _read_latency_real(spark, BRONZE_FULL_NAME, symbol, runs)
     file_count_after = _file_count_real(spark, BRONZE_FULL_NAME)
 

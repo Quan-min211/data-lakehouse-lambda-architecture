@@ -158,7 +158,11 @@ def gold_market_aggregates(context, silver: Dict[str, Any]) -> Output[Dict[str, 
         candles, _cross_run_dups = build_incremental_gold_candles(silver["records"])
     else:
         candles = aggregate_gold_candles(silver["records"])
-    watermark = compute_watermark_candidate(silver["records"], candles, incremental=incremental)
+    kafka_read = silver.get("kafka_read")
+    watermark = compute_watermark_candidate(
+        silver["records"], candles, incremental=incremental,
+        caught_up=kafka_read.caught_up if kafka_read is not None else True,
+    )
     context.log.info("Aggregated %s Gold candles", len(candles))
 
     return Output(

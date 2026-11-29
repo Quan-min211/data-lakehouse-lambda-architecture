@@ -144,24 +144,8 @@ def run_test_case_2(symbol: str = "BTCUSDT") -> Dict[str, Any]:
     t0 = now_utc() - timedelta(minutes=15)
     clean_trades = generate_clean_trades(symbol, t0=t0, count=200, start_id=300000)
 
-    # Inject late arrivals: 40 trades with event_time shifted back 120s
-    late_trades: List[TradeEvent] = []
-    for t in clean_trades[:40]:
-        late_trades.append(
-            TradeEvent(
-                trade_id=t.trade_id,
-                symbol=t.symbol,
-                price=t.price,
-                quantity=t.quantity,
-                trade_time=t.trade_time - 120_000,  # 2 minutes late
-                is_buyer_maker=t.is_buyer_maker,
-                ingestion_time=t.ingestion_time,
-                is_injected=True,
-                fault_type="late_data",
-            )
-        )
-
-    # Speed layer with 60s watermark drops events older than 60s
+    # 40 giao dich dau toi muon 120s (> watermark 60s): toc do bo qua chung,
+    # lo van giu vi xu ly theo event_time. Day la mo phong trong bo nho.
     speed_accepted = clean_trades[40:]
     speed_vol = sum(t.quantity for t in speed_accepted)
     total_ground_truth_vol = sum(t.quantity for t in clean_trades)

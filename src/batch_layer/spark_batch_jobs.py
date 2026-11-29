@@ -105,6 +105,7 @@ class KafkaReadResult:
     offsets: Dict[str, int] = field(default_factory=dict)
     checkpoint_path: Optional[Path] = None
     advanced: bool = False  # True neu offsets khac voi checkpoint dang luu
+    caught_up: bool = True  # False neu con partition chua doc toi end offset (poll rong / cham max_records)
 
 
 def commit_kafka_offsets(read_result: Optional[KafkaReadResult]) -> bool:
@@ -222,7 +223,6 @@ def read_kafka_records(
             batch = consumer.poll(timeout_ms=poll_timeout_ms, max_records=min(5000, max_records - len(records)))
             if not batch:
                 break
-            reached_end = True
             for tp, messages in batch.items():
                 key = f"{tp.topic}:{tp.partition}"
                 for msg in messages:
@@ -235,11 +235,13 @@ def read_kafka_records(
                         value = None
                     records.append(value if isinstance(value, dict) else {"raw_value": text})
                     new_offsets[key] = msg.offset + 1
-                if new_offsets.get(key, 0) < end_offsets.get(tp, 0):
-                    reached_end = False
-            if reached_end:
+            # Chi dung khi MOI partition da toi end offset, khong chi cac partition co trong lan poll nay
+            if all(consumer.position(tp) >= end_offsets.get(tp, 0) for tp in tps):
                 break
 
+        out.caught_up = all(consumer.position(tp) >= end_offsets.get(tp, 0) for tp in tps)
+        if not out.caught_up:
+            logger.warning("Kafka read stopped before end offsets; watermark will not advance this run.")
         consumer.close()
 
         out.records = records
@@ -355,6 +357,7 @@ def compute_watermark_candidate(
     candles: List[Dict[str, Any]],
     incremental: bool,
     lateness_seconds: Optional[int] = None,
+    caught_up: bool = True,
 ) -> Optional[datetime]:
     """Xac dinh moc watermark de cong bo sau lan chay nay.
 
@@ -362,8 +365,11 @@ def compute_watermark_candidate(
     - Doc Kafka theo dot: phut cuoi co the con thieu giao dich, nen chi chot
       W = floor_phut(max(trade_time) - lateness). Mac dinh lateness = 60 s,
       bang watermark cua Speed Layer.
+    - Neu lan doc Kafka chua toi end offset cua moi partition (caught_up=False),
+      max(trade_time) cua partition da doc het co the vuot qua phan chua doc cua
+      partition khac, nen khong nang W o lan nay.
     """
-    if not candles:
+    if not candles or (incremental and not caught_up):
         return None
     if not incremental:
         return max(row["window_end"] for row in candles)
@@ -696,7 +702,10 @@ def run_batch_pipeline(
         candles, cross_run_duplicates = build_incremental_gold_candles(clean_records)
     else:
         candles = aggregate_gold_candles(clean_records)
-    watermark = compute_watermark_candidate(clean_records, candles, incremental=incremental)
+    watermark = compute_watermark_candidate(
+        clean_records, candles, incremental=incremental,
+        caught_up=kafka_read.caught_up if kafka_read is not None else True,
+    )
 
     clickhouse_rows = 0
     quarantine_rows = 0

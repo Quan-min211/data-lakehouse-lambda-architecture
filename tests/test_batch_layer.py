@@ -112,6 +112,12 @@ class TestWatermarkCandidate(unittest.TestCase):
     def test_no_candles_no_watermark(self):
         self.assertIsNone(sbj.compute_watermark_candidate([], [], incremental=True))
 
+    def test_partial_kafka_read_does_not_advance_watermark(self):
+        # Partition da doc het co the co su kien moi hon phan chua doc cua partition khac
+        records = [trade(1, 1.0, 1.0, T0 + 150_000)]
+        candles = sbj.aggregate_gold_candles(records)
+        self.assertIsNone(sbj.compute_watermark_candidate(records, candles, incremental=True, caught_up=False))
+
 
 class _FakeResult:
     def __init__(self, rows):

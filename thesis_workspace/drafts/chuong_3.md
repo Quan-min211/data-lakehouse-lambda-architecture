@@ -517,24 +517,6 @@ classDiagram
         +int duplicates_removed
         +pass_rate() float
     }
-    class QuarantineRecord {
-        <<dataclass frozen>>
-        +str trade_id
-        +str dq_error
-        +str raw_record
-        +str quarantined_at
-        +str batch_run_id
-        +to_dict() dict
-    }
-    class QuarantineManager {
-        +str table_name
-        +str DDL_INIT_QUARANTINE
-        +wrap_record(raw, dq_error, batch_run_id, timestamp)$ QuarantineRecord
-        +format_for_clickhouse(rejected_records, batch_run_id) list
-        +save_to_clickhouse(client, rejected_records, batch_run_id) int
-        +save_to_json(rejected_records, output_path)$
-        +get_error_summary(rejected_records)$ dict
-    }
     class DQMetricsSummary {
         <<dataclass>>
         +float pass_rate
@@ -558,7 +540,6 @@ classDiagram
         +create_bronze_table()
         +bronze_table_exists() bool
         +write_to_bronze(df, batch_run_id) dict
-        +read_bronze(symbol, start_date, end_date, snapshot_id) DataFrame
         +get_snapshot_history(limit) DataFrame
         +get_file_stats() dict
     }
@@ -579,7 +560,6 @@ classDiagram
         +run_table_maintenance(spark, target_file_size_mb, expire_older_than_days, retain_last_n_snapshots, orphan_older_than_days, rewrite_manifests, with_sort)$ dict
     }
     dq_checks ..> QualityReport : tạo
-    QuarantineManager ..> QuarantineRecord : tạo
     DQMetricsCollector ..> QualityReport : đọc
     DQMetricsCollector ..> DQMetricsSummary : tạo
     CompactionJob *-- IcebergTableManager

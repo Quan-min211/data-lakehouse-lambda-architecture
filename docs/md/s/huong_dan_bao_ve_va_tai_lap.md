@@ -61,7 +61,14 @@ python scripts/e2e_full_pipeline.py --top-n 1 --klines-limit 100 --aggtrades-lim
 | RQ1 latency | Đợt chính thức 2026-11-11, 30 lần/ô, BTCUSDT: P50 tổng thể batch_only 60,12 ms, speed_only 58,94 ms, lambda 62,84 ms; Query Merger chậm hơn batch 2,72 ms, trong phạm vi nhiễu. Q3 rơi vào Trường hợp 2 (W = hiện tại − 24 giờ), chưa đo Trường hợp 3 |
 | RQ2 correctness | Đợt 2026-11-11: BTCUSDT 57 cửa sổ, MAPE 0,0937%; ETHUSDT 55 cửa sổ, MAPE 0,1020%. Khung nhìn tốc độ được mô phỏng bằng nhiễu Gaussian (`force_seed`), nên MAPE chính là tham số nhiễu (kỳ vọng 0,0971%), chưa phải sai số thật của Spark Streaming |
 | RQ3 compaction | Đợt real 2026-11-11: 118 -> 10 tệp (-91,5%) trong 17,54 s; median nóng 1.821,8 -> 1.206,4 ms, tức 1,51x (dưới mục tiêu 2,0x); tỷ số trung bình 1,81x bị lần đọc lạnh 8,74 s thổi phồng |
-| Unit + integration tests | 2026-11-29: 97/97 unit test (7 nhóm, `python scripts/run_tests.py`) và 18/18 integration test trên Docker |
+| Unit + integration tests | 2026-11-29: 95/95 unit test (7 nhóm, `python scripts/run_tests.py`) và 18/18 integration test trên Docker |
+
+**Đo bổ sung ngày 2026-11-29 (một lượt, chưa lặp lại; số liệu thô ở `results/logs/audit_p0/`).** Các số này không thay Chương 4 mà lấp hai khoảng trống Chương 5 đã nêu:
+
+| Phép đo | Cách chạy | Kết quả |
+|:---|:---|:---|
+| RQ1 Trường hợp 3 | `bench_latency.py --symbols BTCUSDT --runs 30 --watermark-offset-hours 0.25` (W = mốc tham chiếu − 15 phút, Q3 trả 30 nến) | Query Merger P50 181,9 ms; chỉ batch_agg 60,9 ms; chỉ speed_agg 61,5 ms. Watermark vẫn giả lập |
+| RQ2 với tầng tốc độ thật | `stream_binance_live.py --top 2 --late-rate 0.05 --duplicate-rate 0.05` trong 40 phút, Spark Streaming ghi speed_agg, rồi `spark_batch_jobs.py --from-kafka` và `bench_reprocess.py --hours-back 1 --window-hours 1 --reference-time 2026-11-29T09:57:00+00:00` (mặc định không seed) | MAPE VWAP 0,0075% (BTCUSDT) và 0,0000% (USDCUSDT); độ bao phủ 40/43 và 39/43 cửa sổ; tầng tốc độ thiếu 4,85% và 5,33% số giao dịch, xấp xỉ tỷ lệ late_data đã tiêm; tầng lô bù đủ |
 
 Các số cũ trong lịch sử dự án (P50 49,3-50,7 ms; 60/60 candle; median 2,10x với 20 -> 11 tệp; 67/67 test) thuộc các đợt đo trước 2026-11-11 và đã được thay bằng số liệu ở bảng trên, khớp Chương 4 của tiểu luận.
 

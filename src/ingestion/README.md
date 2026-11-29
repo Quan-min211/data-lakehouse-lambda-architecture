@@ -41,7 +41,6 @@ Thư mục này chứa mã nguồn thu thập dữ liệu giao dịch tiền mã
   * Tự động đánh dấu `is_injected=True` và gắn `fault_type` làm Ground Truth đánh giá.
 * `kafka_producer.py`: `ResilientKafkaProducer` hỗ trợ nén GZIP, phân vùng theo `symbol`, retry exponential backoff và chuyển tiếp message hỏng vào DLQ.
 * `binance_ws.py`: `BinanceWebSocketProducer` tự động gọi REST API lấy Top N coin thanh khoản cao nhất, kết nối combined stream và auto-reconnect khi rớt mạng.
-* `historical_backfill.py`: `HistoricalBackfillProducer` nạp dữ liệu lịch sử phục vụ đối soát và chạy Spark Batch.
 
 ---
 

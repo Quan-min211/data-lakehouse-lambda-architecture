@@ -61,8 +61,8 @@ def main() -> None:
         help="Danh sach coin symbols. Mac dinh: BTCUSDT ETHUSDT",
     )
     parser.add_argument(
-        "--watermark-offset-hours", type=int, default=24,
-        help="Mock watermark offset (gio) cho Benchmark 1. Mac dinh: 24",
+        "--watermark-offset-hours", type=float, default=24,
+        help="Mock watermark offset (gio) cho Benchmark 1. Mac dinh: 24; 0.25 de Q3 la Truong hop 3",
     )
     parser.add_argument(
         "--hours-back", type=int, default=2,

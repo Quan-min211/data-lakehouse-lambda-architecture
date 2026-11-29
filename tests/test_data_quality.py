@@ -3,8 +3,7 @@ test_data_quality.py
 ====================
 Unit tests cho Data Quality Module:
   1. dq_checks.py   - Normalization, Validation, Clean & Deduplication
-  2. quarantine.py  - Quarantine Record wrapping, formatting, error summary
-  3. dq_metrics.py  - Basic metrics, Fault injection evaluation (Precision/Recall/F1), CSV logging
+  2. dq_metrics.py  - Basic metrics, Fault injection evaluation (Precision/Recall/F1), CSV logging
 """
 
 import tempfile
@@ -16,10 +15,6 @@ from src.data_quality.dq_checks import (
     clean_and_deduplicate,
     normalize_trade_record,
     validate_trade_record,
-)
-from src.data_quality.quarantine import (
-    QuarantineManager,
-    QuarantineRecord,
 )
 from src.data_quality.dq_metrics import (
     DQMetricsCollector,
@@ -113,41 +108,6 @@ class TestDQChecks(unittest.TestCase):
         clean, rejected, _ = clean_and_deduplicate([{**base, "price": "NaN"}])
         self.assertEqual(len(clean), 0)
         self.assertEqual(rejected[0]["dq_error"], "price_not_finite")
-
-
-class TestQuarantineManager(unittest.TestCase):
-    """Kiem tra QuarantineManager trong quarantine.py."""
-
-    def test_wrap_record(self):
-        raw = {"trade_id": 999, "symbol": "BTCUSDT", "price": -1.0}
-        qr = QuarantineManager.wrap_record(raw, dq_error="price_non_positive", batch_run_id="run_01")
-        self.assertEqual(qr.trade_id, "999")
-        self.assertEqual(qr.symbol, "BTCUSDT")
-        self.assertEqual(qr.dq_error, "price_non_positive")
-        self.assertEqual(qr.batch_run_id, "run_01")
-
-    def test_format_for_clickhouse(self):
-        qm = QuarantineManager()
-        rejected = [
-            {"trade_id": 1, "symbol": "BTCUSDT", "price": -1.0, "quantity": 1.0, "trade_time": 1000, "dq_error": "price_non_positive"},
-            {"trade_id": 2, "symbol": "ETHUSDT", "price": 3000.0, "quantity": -0.5, "trade_time": 1000, "dq_error": "quantity_non_positive"},
-        ]
-        rows = qm.format_for_clickhouse(rejected, batch_run_id="batch_123")
-        self.assertEqual(len(rows), 2)
-        self.assertEqual(rows[0][0], "batch_123")
-        self.assertEqual(rows[0][1], "1")
-        self.assertEqual(rows[0][6], "price_non_positive")
-
-    def test_get_error_summary(self):
-        rejected = [
-            {"symbol": "BTCUSDT", "dq_error": "price_non_positive"},
-            {"symbol": "BTCUSDT", "dq_error": "price_non_positive"},
-            {"symbol": "ETHUSDT", "dq_error": "quantity_non_positive"},
-        ]
-        summary = QuarantineManager.get_error_summary(rejected)
-        self.assertEqual(summary["total_quarantined"], 3)
-        self.assertEqual(summary["by_error"]["price_non_positive"], 2)
-        self.assertEqual(summary["by_symbol"]["BTCUSDT"], 2)
 
 
 class TestDQMetricsCollector(unittest.TestCase):

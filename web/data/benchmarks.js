@@ -12,7 +12,7 @@ window.OFFICIAL_BENCHMARKS = {
         officialRunDate: "2026-11-11 UTC",
         chaosRunDate: "2026-11-08 UTC",
         datasetTrades: "1,275,230 giao dịch",
-        unitTests: "97/97 kiểm thử đơn vị (7 nhóm) và 18/18 kiểm thử tích hợp đạt (2026-11-29)"
+        unitTests: "95/95 kiểm thử đơn vị (7 nhóm) và 18/18 kiểm thử tích hợp đạt (2026-11-29)"
     },
 
     // Benchmark 1: Query Latency (RQ1 — results/logs/bench_latency.csv, 2026-11-11, BTCUSDT, 30 runs/cell)

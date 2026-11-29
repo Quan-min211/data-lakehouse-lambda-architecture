@@ -236,7 +236,7 @@ lakehouse-lambda-benchmark/
 │   ├── plans/                   # Kế hoạch sprint & task tracking
 │   └── process/                 # Tài liệu tiến trình thực hiện
 │
-├── tests/                       # 97 unit tests (7 nhóm) + 18 integration tests
+├── tests/                       # 95 unit tests (7 nhóm) + 18 integration tests
 │   ├── test_ingestion.py
 │   ├── test_batch_layer.py
 │   ├── test_speed_layer.py
@@ -308,7 +308,12 @@ cp .env.example .env
 docker compose up -d
 ```
 
-Lệnh trên sẽ khởi chạy toàn bộ: Kafka, Spark, MinIO, ClickHouse, Redis, Dagster.
+Lệnh trên khởi chạy 13 dịch vụ: Kafka, MinIO, Iceberg REST, cụm Spark (master/worker), tầng tốc độ, ClickHouse, Redis, FastAPI, Streamlit, Dagster (đọc Kafka mỗi 15 phút, `BATCH_FROM_KAFKA=true`) và batch-pipeline. Hai dịch vụ chỉ chạy khi bật profile:
+
+```bash
+docker compose --profile ingestion up -d ingestion-producer  # Binance WebSocket -> Kafka
+docker compose --profile dbt up -d spark-thrift              # Thrift Server 6 GB cho dbt
+```
 
 ### 4. Verify Services
 ```bash

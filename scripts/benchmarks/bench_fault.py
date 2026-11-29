@@ -156,7 +156,9 @@ def run_single_benchmark_iteration(
     precision = round(tp / (tp + fp), 4) if (tp + fp) > 0 else 1.0
     recall = round(tp / (tp + fn), 4) if (tp + fn) > 0 else 1.0
     f1 = round(2.0 * precision * recall / (precision + recall), 4) if (precision + recall) > 0 else 0.0
-    accuracy = round((tp + tn) / total_records, 4) if total_records > 0 else 1.0
+    # Ban trung lap bi loai truoc Gate nen khong nam trong ma tran nham lan.
+    classified = tp + fp + fn + tn
+    accuracy = round((tp + tn) / classified, 4) if classified > 0 else 1.0
 
     # Đánh giá năng lực Deduplication Gate
     expected_dups = fault_counts.get("duplicate", 0)
