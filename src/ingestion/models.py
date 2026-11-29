@@ -49,21 +49,6 @@ class TradeEvent:
         return json.dumps(self.to_dict())
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "TradeEvent":
-        """Khởi tạo TradeEvent từ dictionary."""
-        return cls(
-            trade_id=int(data["trade_id"]),
-            symbol=str(data["symbol"]).upper(),
-            price=float(data["price"]),
-            quantity=float(data["quantity"]),
-            trade_time=int(data["trade_time"]),
-            is_buyer_maker=bool(data["is_buyer_maker"]),
-            ingestion_time=int(data.get("ingestion_time", int(time.time() * 1000))),
-            is_injected=bool(data.get("is_injected", False)),
-            fault_type=data.get("fault_type", None)
-        )
-
-    @classmethod
     def from_binance_raw(cls, tick: Dict[str, Any]) -> "TradeEvent":
         """Parse và chuẩn hóa từ payload thô aggTrade của Binance WebSocket.
 
@@ -80,12 +65,19 @@ class TradeEvent:
         trade_time = 0). Parsing never raises for a missing key, and a missing
         event time is never replaced by the processing-time clock.
         """
-        symbol = str(tick.get("s", "")).upper()
-        trade_id = int(tick.get("a", tick.get("t", -1)))
-        price = float(tick.get("p", 0.0))
-        quantity = float(tick.get("q", 0.0))
-        trade_time = int(tick.get("T", tick.get("E", 0)))
-        is_buyer_maker = bool(tick.get("m", False))
+        def _first(*keys, default):
+            # Khóa có mặt nhưng giá trị None cũng coi như thiếu
+            for k in keys:
+                if tick.get(k) is not None:
+                    return tick[k]
+            return default
+
+        symbol = str(_first("s", default="")).upper()
+        trade_id = int(_first("a", "t", default=-1))
+        price = float(_first("p", default=0.0))
+        quantity = float(_first("q", default=0.0))
+        trade_time = int(_first("T", "E", default=0))
+        is_buyer_maker = bool(_first("m", default=False))
 
         return cls(
             trade_id=trade_id,

@@ -8,6 +8,7 @@ Unit tests cho Tầng Điều phối Lô (Batch Layer Orchestration) với Dagst
 """
 
 import unittest
+from unittest.mock import MagicMock, patch
 from dagster import materialize
 from dagster_project.repository import (
     all_assets,
@@ -76,6 +77,8 @@ class TestDagsterRepositoryDefinitions(unittest.TestCase):
 
         # watermark sync phụ thuộc clickhouse sync
         self.assertIn("clickhouse_batch_sync", get_parent_keys(assets_by_key["system_watermark_sync"]))
+        # offset Kafka chi commit sau khi ca quarantine ghi xong
+        self.assertIn("clickhouse_quarantine_sync", get_parent_keys(assets_by_key["system_watermark_sync"]))
 
     def test_in_memory_materialization(self):
         """Materialize 6 pipeline assets; compaction Spark duoc kiem thu tich hop rieng."""
@@ -84,10 +87,28 @@ class TestDagsterRepositoryDefinitions(unittest.TestCase):
             for asset_def in all_assets
             if asset_def.key.to_user_string() != "iceberg_small_files_compaction"
         ]
-        result = materialize(pipeline_assets)
+        # Mock moi I/O: truoc day test nap 1.27M ban ghi that, ghi them dong vao
+        # results/logs/batch_pipeline_runs.csv va chen vao ClickHouse neu dang bat.
+        records = [
+            {"trade_id": 1, "symbol": "BTCUSDT", "price": 100.0, "quantity": 1.0,
+             "trade_time": 1700000000000, "is_buyer_maker": False},
+            {"trade_id": 2, "symbol": "BTCUSDT", "price": 101.0, "quantity": 2.0,
+             "trade_time": 1700000001000, "is_buyer_maker": True},
+            {"trade_id": 3, "symbol": "BTCUSDT", "price": -1.0, "quantity": 1.0,
+             "trade_time": 1700000002000, "is_buyer_maker": False},
+        ]
+        sync = MagicMock()
+        sync.insert_quarantine_records.return_value = 1
+        sync.insert_batch_aggregates.return_value = 1
+        sync.update_watermark.return_value = True
+        mod = "dagster_project.repository"
+        with patch(f"{mod}.kafka_mode_enabled", return_value=False),                 patch(f"{mod}.load_default_records", return_value=records),                 patch(f"{mod}.ClickHouseBatchSync", return_value=sync),                 patch(f"{mod}.sync_reconciliation_audit", return_value=0),                 patch(f"{mod}.write_batch_run_log") as run_log:
+            result = materialize(pipeline_assets)
         self.assertTrue(result.success)
         step_successes = [e.step_key for e in result.all_events if e.is_step_success]
         self.assertEqual(len(step_successes), 6)
+        run_log.assert_called_once()
+        self.assertEqual(sync.insert_batch_aggregates.call_args[0][0][0]["trade_count"], 2)
 
 
 if __name__ == "__main__":

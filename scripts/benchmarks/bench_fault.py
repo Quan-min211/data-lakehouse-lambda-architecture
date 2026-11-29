@@ -1,7 +1,7 @@
 """
 bench_fault.py
 ==============
-Benchmark 3: Data Quality Gate & Fault Handling Evaluation.
+Benchmark 4: Data Quality Gate & Fault Handling Evaluation.
 Evaluates the efficacy of the Data Quality Gate and Quarantine Table
 when subjected to controlled fault injection:
   - Confusion Matrix: True Positive (TP), False Positive (FP), False Negative (FN), True Negative (TN)
@@ -22,13 +22,12 @@ from __future__ import annotations
 
 import argparse
 import csv
-import os
 import random
 import sys
 import time
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Tuple
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT_DIR))
@@ -157,7 +156,9 @@ def run_single_benchmark_iteration(
     precision = round(tp / (tp + fp), 4) if (tp + fp) > 0 else 1.0
     recall = round(tp / (tp + fn), 4) if (tp + fn) > 0 else 1.0
     f1 = round(2.0 * precision * recall / (precision + recall), 4) if (precision + recall) > 0 else 0.0
-    accuracy = round((tp + tn) / total_records, 4) if total_records > 0 else 1.0
+    # Ban trung lap bi loai truoc Gate nen khong nam trong ma tran nham lan.
+    classified = tp + fp + fn + tn
+    accuracy = round((tp + tn) / classified, 4) if classified > 0 else 1.0
 
     # Đánh giá năng lực Deduplication Gate
     expected_dups = fault_counts.get("duplicate", 0)

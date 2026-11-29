@@ -30,6 +30,10 @@ python src/batch_layer/spark_batch_jobs.py --input datasets/sample --no-clickhou
 # Speed layer (run in Docker; on Windows hosts Spark needs hadoop/bin/winutils.exe)
 docker compose up -d speed-layer && docker compose logs -f speed-layer
 
+# Live producer (profile) / dbt Thrift Server (profile, 6 GB)
+docker compose --profile ingestion up -d ingestion-producer
+docker compose --profile dbt up -d spark-thrift
+
 # Serving API / dashboard
 uvicorn src.serving_layer.api_routes:app --host 0.0.0.0 --port 8000
 python scripts/check_system.py           # service health check
@@ -56,7 +60,7 @@ The data is crypto trade events (Binance aggTrades, mostly BTCUSDT plus other to
   3. Hybrid: `[start, W)` comes from batch and `[W, end)` from speed. Results are deduplicated by `(symbol, window_start)` with batch preferred, and the VWAP delta at the boundary is reported.
 
   `/api/reconciliation` compares batch and speed per window (statuses `MATCHED`, `RECONCILED_AND_HEALED`, `BATCH_ONLY`, `PROVISIONAL_ONLY`).
-- **Orchestration**: `dagster_project/repository.py` re-expresses the batch path as assets (bronze → silver → gold → ClickHouse sync → watermark, plus Iceberg compaction). It runs batch every 15 minutes and compaction every 2 hours.
+- **Orchestration**: `dagster_project/repository.py` re-expresses the batch path as assets (bronze → silver → gold → ClickHouse sync → watermark, plus Iceberg compaction). It runs batch every 15 minutes and compaction every 2 hours. In Docker it reads Kafka (`BATCH_FROM_KAFKA=true`) and shares `results/logs/batch_kafka_offsets.json` with host `--from-kafka` runs, so do not run both at once.
 - **Dashboard**: `dashboard/app.py` (Streamlit) reads from FastAPI. The components live in `dashboard/components/`.
 - **dbt** (`dbt_project/`) is a reference artefact only and is **not** on the runtime path.
 
@@ -68,7 +72,7 @@ The data is crypto trade events (Binance aggTrades, mostly BTCUSDT plus other to
 
 ## Gotchas
 
-- Parts of README.md and development.md are stale. They mention files that don't exist, such as `batch_loader.py`, `config_loader.py`, and `tests/test_serving_layer.py` (serving tests are in `tests/test_query_merger.py`). `spark_batch_jobs.py` still accepts `--mode sample`, but nothing reads `args.mode`, so the flag does nothing. Use `--input` instead. Trust the code over those docs.
+- README.md and development.md were synced with the code on 2026-11-29, but other docs under `docs/` are dated snapshots. `spark_batch_jobs.py` still accepts `--mode sample`, but nothing reads `args.mode`, so the flag does nothing. Use `--input` instead. Trust the code over the docs.
 - `report_materials/` holds copies of docs collected by `scripts/aggregate_report_materials.py`. Edit the originals, not the copies.
 - `thesis_workspace/` contains the thesis writing (outline, specs, drafts), not code.
 - `datasets/mock/` and `results/logs/*.csv` are gitignored generated output.

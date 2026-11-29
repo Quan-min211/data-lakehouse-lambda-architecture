@@ -17,7 +17,6 @@ chua duoc chay (docker compose up -d).
 
 from __future__ import annotations
 
-import os
 import sys
 import unittest
 import time

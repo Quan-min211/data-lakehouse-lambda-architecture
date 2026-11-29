@@ -5,7 +5,22 @@
     partition_by=(['trade_date'] if target.type == 'spark' else none)
 ) }}
 
+{% if target.type == 'spark' and is_incremental() %}
+-- Ngày bị ảnh hưởng = ngày giao dịch của các bản ghi Bronze mới (kể cả giao dịch trễ
+-- rơi vào ngày cũ). insert_overwrite ghi đè cả partition nên phải tính lại trọn ngày đó.
+with affected_dates as (
+    select distinct to_date(trade_time_ts) as trade_date
+    from {{ ref('bronze_crypto_trades') }}
+    where bronze_written_at > (
+        select coalesce(max(bronze_written_at), cast('1970-01-01' as timestamp))
+        from {{ this }}
+    )
+),
+
+valid_records as (
+{% else %}
 with valid_records as (
+{% endif %}
     select
         *,
         -- Deduplicate giống clean_and_deduplicate() của Python: bản ingestion_time
@@ -30,6 +45,10 @@ with valid_records as (
       and price > 0
       and quantity > 0
       and trade_time > 0
+{% if target.type == 'spark' and is_incremental() %}
+      -- Lọc TRƯỚC row_number() để Spark không quét toàn bộ lịch sử Bronze
+      and to_date(trade_time_ts) in (select trade_date from affected_dates)
+{% endif %}
 )
 
 select
@@ -54,11 +73,3 @@ select
 {% endif %}
 from valid_records
 where dedupe_rank = 1
-
-{% if target.type == 'spark' and is_incremental() %}
-  -- Chỉ xử lý các partition ngày có dữ liệu mới, không quét lại toàn bộ
-  and to_date(trade_time_ts) >= (
-      select coalesce(max(trade_date), date('1970-01-01'))
-      from {{ this }}
-  )
-{% endif %}

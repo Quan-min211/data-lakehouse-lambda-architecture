@@ -21,7 +21,6 @@ Hien thi bang tong hop PASS/FAIL mau sac.
 from __future__ import annotations
 
 import importlib
-import os
 import socket
 import sys
 import time
@@ -99,7 +98,6 @@ def check_internal_imports() -> list[str]:
         "src.utils.logger":                   "Logger utility",
         "src.utils.config":                   "Config utility",
         "src.data_quality.dq_checks":         "DQ checks",
-        "src.data_quality.quarantine":        "DQ QuarantineManager",
         "src.data_quality.dq_metrics":        "DQ MetricsCollector",
     }
     for mod, label in modules.items():

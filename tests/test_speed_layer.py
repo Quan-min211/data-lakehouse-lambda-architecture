@@ -185,9 +185,9 @@ class TestRedisSpeedWriter(unittest.TestCase):
 
         self.assertEqual(written, 1)
         commands = fake_client.last_pipeline.commands
-        self.assertEqual(len(commands), 2)
-        self.assertEqual(commands[0][0], "speed:candle:BTCUSDT:1788523200000")
-        self.assertEqual(commands[1][0], "speed:candle:BTCUSDT:latest")
+        # Chi ghi khoa :latest (khoa theo tung phut khong ai doc)
+        self.assertEqual(len(commands), 1)
+        self.assertEqual(commands[0][0], "speed:candle:BTCUSDT:latest")
         self.assertEqual(commands[0][2], 60)
 
     def test_write_records_latest_key_picks_max_window_start(self):
@@ -223,10 +223,9 @@ class TestRedisSpeedWriter(unittest.TestCase):
 
         # Gửi r_newer trước, r_older sau
         written = writer.write_records([r_newer, r_older])
-        self.assertEqual(written, 2)
+        self.assertEqual(written, 1)
         commands = fake_client.last_pipeline.commands
-        # commands: [set window 12:01, set window 12:00, set latest]
-        self.assertEqual(len(commands), 3)
+        self.assertEqual(len(commands), 1)
         latest_cmd = [c for c in commands if c[0] == "speed:candle:BTCUSDT:latest"][0]
         # latest_cmd payload phải chứa thông tin của r_newer (12:01)
         import json

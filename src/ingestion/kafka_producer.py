@@ -5,6 +5,7 @@ kafka_producer.py
 """
 
 import json
+import threading
 from typing import Optional
 from kafka import KafkaProducer
 from kafka.errors import KafkaError
@@ -19,6 +20,9 @@ logger = setup_logger("kafka_producer")
 
 class ResilientKafkaProducer:
     """Kafka Producer bền bỉ với khả năng tự phục hồi và đẩy lỗi vào DLQ."""
+
+    # errback chạy trên I/O thread của kafka-python; khóa cấp lớp vì bộ đếm hiếm khi tranh chấp
+    _failures_lock = threading.Lock()
 
     def __init__(self, bootstrap_servers: Optional[str] = None):
         """Khởi tạo Producer với danh sách Kafka Brokers."""
@@ -39,7 +43,8 @@ class ResilientKafkaProducer:
             Callable: Hàm errback gắn vào future của kafka-python.
         """
         def _errback(exc: Exception) -> None:
-            self.async_send_failures += 1
+            with self._failures_lock:
+                self.async_send_failures += 1
             logger.error(f"Broker từ chối bản ghi (topic={topic}, key={key}): {exc}")
         return _errback
 

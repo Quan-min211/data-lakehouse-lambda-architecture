@@ -94,11 +94,6 @@ class RedisSpeedWriter:
             return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
         raise ValueError(f"Unsupported timestamp value: {value!r}")
 
-    def make_key(self, symbol: str, window_start: datetime) -> str:
-        """Build the Redis key for one candle."""
-        epoch_ms = int(window_start.timestamp() * 1000)
-        return f"{self.key_prefix}:{symbol.upper()}:{epoch_ms}"
-
     def normalize_record(self, record: Dict[str, Any]) -> Dict[str, Any]:
         """Convert a candle record to JSON-safe primitive values."""
         window_start = self._to_datetime(record["window_start"])
@@ -128,29 +123,20 @@ class RedisSpeedWriter:
         if client is None:
             return 0
 
-        written = 0
         try:
             pipe = client.pipeline()
+            # Chi giu nen moi nhat moi symbol: Serving Layer chi doc khoa :latest
             latest_per_symbol: Dict[str, tuple[datetime, str]] = {}
             for record in records:
                 normalized = self.normalize_record(record)
                 window_start = self._to_datetime(record["window_start"])
                 sym = normalized["symbol"]
-                key = self.make_key(sym, window_start)
-                latest_key = f"{self.key_prefix}:{normalized['symbol']}:latest"
-                payload = json.dumps(normalized, separators=(",", ":"))
-
-                pipe.set(key, payload, ex=self.ttl_seconds)
-                written += 1
-
-                # Track latest candle by window_start for each symbol
                 if sym not in latest_per_symbol or window_start > latest_per_symbol[sym][0]:
-                    latest_per_symbol[sym] = (window_start, payload)
+                    latest_per_symbol[sym] = (window_start, json.dumps(normalized, separators=(",", ":")))
 
-            # Write the single latest candle per symbol to :latest key
             for sym, (_w_start, payload) in latest_per_symbol.items():
-                latest_key = f"{self.key_prefix}:{sym}:latest"
-                pipe.set(latest_key, payload, ex=self.ttl_seconds)
+                pipe.set(f"{self.key_prefix}:{sym}:latest", payload, ex=self.ttl_seconds)
+            written = len(latest_per_symbol)
             pipe.execute()
             logger.info("Cached %d Speed candles in Redis", written)
             return written

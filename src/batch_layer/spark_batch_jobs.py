@@ -25,11 +25,6 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
-try:
-    import urllib.request
-except ImportError:
-    pass
-
 # Tu dong tim va them PySpark & Py4J vao sys.path neu chay trong Spark container (/opt/spark)
 for _base in [os.environ.get("SPARK_HOME", "/opt/spark"), "/opt/spark", "/usr/local/spark"]:
     _p = Path(_base) / "python"
@@ -47,7 +42,8 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../.
 
 from src.batch_layer.clickhouse_sync import ClickHouseBatchSync
 from src.batch_layer.silver_store import SilverTradeStore
-from src.data_quality.dq_checks import QualityReport, clean_and_deduplicate
+from src.data_quality.dq_checks import QualityReport, clean_and_deduplicate, normalize_trade_record
+from src.speed_layer.metrics_calculator import PRICE_DECIMALS
 from src.speed_layer.spike_detector import SpikeDetector
 from src.utils.logger import setup_logger
 from src.utils.reconciliation import classify_window, volume_drift_pct
@@ -109,6 +105,7 @@ class KafkaReadResult:
     offsets: Dict[str, int] = field(default_factory=dict)
     checkpoint_path: Optional[Path] = None
     advanced: bool = False  # True neu offsets khac voi checkpoint dang luu
+    caught_up: bool = True  # False neu con partition chua doc toi end offset (poll rong / cham max_records)
 
 
 def commit_kafka_offsets(read_result: Optional[KafkaReadResult]) -> bool:
@@ -193,7 +190,6 @@ def read_kafka_records(
         consumer = KafkaConsumer(
             bootstrap_servers=brokers,
             enable_auto_commit=False,
-            value_deserializer=lambda b: json.loads(b.decode("utf-8", errors="ignore")),
             consumer_timeout_ms=poll_timeout_ms,
             request_timeout_ms=5000,
             api_version_auto_timeout_ms=5000,
@@ -227,18 +223,25 @@ def read_kafka_records(
             batch = consumer.poll(timeout_ms=poll_timeout_ms, max_records=min(5000, max_records - len(records)))
             if not batch:
                 break
-            reached_end = True
             for tp, messages in batch.items():
                 key = f"{tp.topic}:{tp.partition}"
                 for msg in messages:
-                    if isinstance(msg.value, dict):
-                        records.append(msg.value)
+                    # Parse tai day (khong dung value_deserializer): mot tin rac se lam poll() nem loi
+                    # mai mai tai cung offset. Tin rac van duoc dua xuong DQ de vao quarantine.
+                    text = (msg.value or b"").decode("utf-8", errors="replace")
+                    try:
+                        value = json.loads(text)
+                    except ValueError:
+                        value = None
+                    records.append(value if isinstance(value, dict) else {"raw_value": text})
                     new_offsets[key] = msg.offset + 1
-                if new_offsets.get(key, 0) < end_offsets.get(tp, 0):
-                    reached_end = False
-            if reached_end:
+            # Chi dung khi MOI partition da toi end offset, khong chi cac partition co trong lan poll nay
+            if all(consumer.position(tp) >= end_offsets.get(tp, 0) for tp in tps):
                 break
 
+        out.caught_up = all(consumer.position(tp) >= end_offsets.get(tp, 0) for tp in tps)
+        if not out.caught_up:
+            logger.warning("Kafka read stopped before end offsets; watermark will not advance this run.")
         consumer.close()
 
         out.records = records
@@ -304,19 +307,24 @@ def aggregate_gold_candles(records: Iterable[Dict[str, Any]]) -> List[Dict[str, 
         volume = sum(quantities)
         vwap = sum(price * qty for price, qty in zip(prices, quantities)) / volume if volume else 0.0
 
+        ohlc = {
+            "open_price": prices[0],
+            "high_price": max(prices),
+            "low_price": min(prices),
+            "close_price": prices[-1],
+        }
+        # Tinh is_spike truoc khi lam tron, giong Speed Layer
+        is_spike = spike_detector.is_spike_python(ohlc)
         candle = {
             "symbol": symbol,
             "window_start": window_start,
             "window_end": window_start + timedelta(minutes=1),
-            "open_price": round(prices[0], 4),
-            "high_price": round(max(prices), 4),
-            "low_price": round(min(prices), 4),
-            "close_price": round(prices[-1], 4),
+            **{k: round(v, PRICE_DECIMALS) for k, v in ohlc.items()},
             "volume": round(volume, 6),
             "trade_count": len(ordered),
-            "vwap": round(vwap, 4),
+            "vwap": round(vwap, PRICE_DECIMALS),
+            "is_spike": is_spike,
         }
-        candle["is_spike"] = spike_detector.is_spike_python(candle)
         candles.append(candle)
 
     return sorted(candles, key=lambda row: (row["symbol"], row["window_start"]))
@@ -349,6 +357,7 @@ def compute_watermark_candidate(
     candles: List[Dict[str, Any]],
     incremental: bool,
     lateness_seconds: Optional[int] = None,
+    caught_up: bool = True,
 ) -> Optional[datetime]:
     """Xac dinh moc watermark de cong bo sau lan chay nay.
 
@@ -356,8 +365,11 @@ def compute_watermark_candidate(
     - Doc Kafka theo dot: phut cuoi co the con thieu giao dich, nen chi chot
       W = floor_phut(max(trade_time) - lateness). Mac dinh lateness = 60 s,
       bang watermark cua Speed Layer.
+    - Neu lan doc Kafka chua toi end offset cua moi partition (caught_up=False),
+      max(trade_time) cua partition da doc het co the vuot qua phan chua doc cua
+      partition khac, nen khong nang W o lan nay.
     """
-    if not candles:
+    if not candles or (incremental and not caught_up):
         return None
     if not incremental:
         return max(row["window_end"] for row in candles)
@@ -501,8 +513,22 @@ def write_bronze_to_iceberg(
             StructField("is_injected",   BooleanType(), True),
             StructField("fault_type",    StringType(),  True),
         ])
+        # Schema Bronze co cot NOT NULL kieu so: ep kieu truoc (CSV cho ra str), ban ghi khong
+        # ep duoc thi bo qua o Bronze; chung van di qua DQ Gate va vao dq_quarantine.
+        typed_records = []
+        for record in records:
+            try:
+                typed_records.append(normalize_trade_record(record))
+            except (ValueError, TypeError, KeyError):
+                pass
+        skipped = len(records) - len(typed_records)
+        if skipped:
+            logger.warning("Bronze: bo qua %d/%d ban ghi tho khong ep duoc kieu (da chuyen DQ quarantine)",
+                           skipped, len(records))
+        if not typed_records:
+            return None
         spark = get_spark_session("LambdaLakehouse-BatchPipeline")
-        df = spark.createDataFrame(records, schema=schema)
+        df = spark.createDataFrame(typed_records, schema=schema)
         manager = IcebergTableManager(spark)
         result = manager.write_to_bronze(df, batch_run_id=batch_run_id)
         logger.info(
@@ -588,7 +614,7 @@ def sync_reconciliation_audit(
                 s_vwap = float(s["vwap"]) if s else 0.0
                 drift = volume_drift_pct(b_vol, s_vol) if s else None
                 vol_drift = drift if drift is not None else 0.0
-                vwap_err = round(abs(s_vwap - b_vwap), 4) if s else 0.0
+                vwap_err = round(abs(s_vwap - b_vwap), 4) if s else 0.0  # cung lam tron voi query_merger (classify_window)
 
                 # Cung quy tac voi GET /api/reconciliation (src/utils/reconciliation.py)
                 status = classify_window(
@@ -676,7 +702,10 @@ def run_batch_pipeline(
         candles, cross_run_duplicates = build_incremental_gold_candles(clean_records)
     else:
         candles = aggregate_gold_candles(clean_records)
-    watermark = compute_watermark_candidate(clean_records, candles, incremental=incremental)
+    watermark = compute_watermark_candidate(
+        clean_records, candles, incremental=incremental,
+        caught_up=kafka_read.caught_up if kafka_read is not None else True,
+    )
 
     clickhouse_rows = 0
     quarantine_rows = 0
@@ -694,8 +723,8 @@ def run_batch_pipeline(
         if watermark is not None:
             watermark_synced = sync.update_watermark(watermark)
             effective_watermark = sync.get_current_watermark() or watermark
-        # ClickHouse khong ket noi duoc thi insert tra ve 0 thay vi nem loi -> khong commit offset
-        persisted = sync.get_client() is not None
+        # Chi commit offset khi moi dong da ghi that (insert tra 0 khi mat ket noi, ke ca giua chung)
+        persisted = clickhouse_rows == len(candles) and quarantine_rows == len(rejected_records)
         elapsed_s = time.perf_counter() - t0
         reconciled_audit_rows = sync_reconciliation_audit(
             sync=sync,

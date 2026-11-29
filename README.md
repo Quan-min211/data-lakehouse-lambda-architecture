@@ -77,7 +77,7 @@ Trong thời đại Big Data, các doanh nghiệp phải đối mặt đồng th
 ```
  DATA SOURCES
  ┌─────────────────────────────────────────────────────────┐
- │  Kafka Streaming │ CSV/Parquet Batch │ CDC (Debezium)   │
+ │  Binance WebSocket → Kafka  │  JSON/CSV Batch files     │
  └──────┬───────────────────────────────────────┬──────────┘
         │                                       │
  ┌──────▼──────────────────┐    ┌───────────────▼──────────┐
@@ -96,7 +96,7 @@ Trong thời đại Big Data, các doanh nghiệp phải đối mặt đồng th
  │                                                           │
  │  FastAPI Query Merger: Batch View + Speed View → Result   │
  │  ClickHouse (OLAP) + Redis (Hot Cache)                    │
- │  Metabase / Streamlit Dashboard                           │
+ │  Streamlit Dashboard + Web (Vercel)                       │
  └───────────────────────────────────────────────────────────┘
 ```
 
@@ -146,24 +146,34 @@ lakehouse-lambda-benchmark/
 │   ├── __init__.py
 │   ├── ingestion/               # Data ingestion layer
 │   │   ├── __init__.py
+│   │   ├── binance_ws.py        # WebSocket client Binance, phát hiện & bù mất chuỗi
 │   │   ├── kafka_producer.py    # Kafka producer: phát dữ liệu streaming
-│   │   ├── batch_loader.py      # Batch loader: nạp CSV/Parquet vào Bronze
+│   │   ├── fault_injector.py    # Tiêm lỗi có kiểm soát cho benchmark
+│   │   ├── models.py            # Hợp đồng dữ liệu TradeEvent
 │   │   └── README.md
 │   ├── batch_layer/             # Batch Layer processing
 │   │   ├── __init__.py
-│   │   ├── spark_batch_jobs.py  # Spark Batch: Bronze → Silver → Gold
+│   │   ├── spark_batch_jobs.py  # Bronze → Silver → Gold (lõi Python; Spark chỉ ghi Bronze Iceberg)
+│   │   ├── silver_store.py      # Kho Silver JSONL cho chế độ đọc Kafka theo đợt
+│   │   ├── compaction.py        # Gộp tệp nhỏ Iceberg (rewrite_data_files)
+│   │   ├── maintenance.py       # Hết hạn snapshot, xóa tệp mồ côi
 │   │   ├── iceberg_utils.py     # Iceberg table operations (create, compact, time-travel)
 │   │   ├── clickhouse_sync.py   # Sync Gold data → ClickHouse Batch Views
 │   │   └── README.md
 │   ├── speed_layer/             # Speed Layer processing
 │   │   ├── __init__.py
-│   │   ├── spark_streaming.py   # Spark Structured Streaming → Redis
-│   │   ├── redis_writer.py      # Write Speed Views to Redis
+│   │   ├── spark_streaming.py   # Spark Structured Streaming → ClickHouse speed_agg + Redis
+│   │   ├── window_aggregator.py # Cửa sổ 1 phút, watermark, khử trùng
+│   │   ├── clickhouse_writer.py # Ghi speed_agg
+│   │   ├── redis_writer.py      # Ghi nến mới nhất (khóa :latest) vào Redis
 │   │   └── README.md
 │   ├── serving_layer/           # Serving Layer (Query Merger + API)
 │   │   ├── __init__.py
 │   │   ├── query_merger.py      # FastAPI Query Merger: Batch + Speed → Result
-│   │   ├── api_routes.py        # REST API endpoints
+│   │   ├── api_routes.py        # REST API endpoints (9 điểm cuối)
+│   │   ├── watermark_reader.py  # Đọc mốc system_watermark
+│   │   ├── clickhouse_client.py # Truy vấn batch_agg / speed_agg
+│   │   ├── tidb_cloud_backend.py # Bản trình diễn Render + TiDB (nến REST Binance, tốc độ mô phỏng)
 │   │   └── README.md
 │   ├── data_quality/            # Data Quality Gates
 │   │   ├── __init__.py
@@ -172,8 +182,10 @@ lakehouse-lambda-benchmark/
 │   │   └── README.md
 │   └── utils/                   # Shared utilities
 │       ├── __init__.py
-│       ├── config_loader.py     # Load YAML/ENV configs
-│       ├── logging_utils.py     # Centralized logging
+│       ├── config.py            # Cấu hình ENV/YAML (get_*_config)
+│       ├── logger.py            # Logging dùng chung
+│       ├── alerting.py          # AlertManager: 5 quy tắc cảnh báo
+│       ├── reconciliation.py    # classify_window(), volume_drift_pct()
 │       └── README.md
 │
 ├── dbt_project/                 # dbt transformation models
@@ -193,14 +205,18 @@ lakehouse-lambda-benchmark/
 ├── scripts/                     # Helper scripts & benchmark runners
 │   ├── __init__.py
 │   ├── README.md
-│   ├── setup_infra.py           # Kiểm tra & khởi tạo hạ tầng (MinIO buckets, Kafka topics, etc.)
+│   ├── run_lambda_pipeline.py   # Chạy toàn bộ đường dữ liệu bằng một lệnh
+│   ├── check_system.py          # Kiểm tra trạng thái dịch vụ
+│   ├── sync_tidb_cloud.py       # Đồng bộ dữ liệu lên TiDB Cloud và chạy dbt target tidb
 │   ├── seed_data.py             # Nạp dữ liệu mẫu ban đầu
 │   └── benchmarks/              # Benchmark execution scripts
 │       ├── __init__.py
 │       ├── bench_latency.py     # Benchmark 1: Query Latency Comparison
 │       ├── bench_reprocess.py   # Benchmark 2: Batch Reprocessing Correctness
 │       ├── bench_compaction.py  # Benchmark 3: Small File Compaction Efficiency
-│       └── run_all_benchmarks.py # Chạy toàn bộ 3 kịch bản benchmark
+│       ├── bench_fault.py       # Benchmark 4: Data Quality Gate & Fault Injection
+│       ├── run_chaos_smoke_tests.py # 4 kịch bản hỗn loạn (tầng tốc độ mô phỏng)
+│       └── run_all_benchmarks.py # Chạy toàn bộ 4 kịch bản benchmark
 │
 ├── results/                     # Kết quả benchmark & visualization
 │   ├── README.md
@@ -220,13 +236,15 @@ lakehouse-lambda-benchmark/
 │   ├── plans/                   # Kế hoạch sprint & task tracking
 │   └── process/                 # Tài liệu tiến trình thực hiện
 │
-├── tests/                       # Unit tests & integration tests
-│   ├── __init__.py
+├── tests/                       # 95 unit tests (7 nhóm) + 18 integration tests
 │   ├── test_ingestion.py
 │   ├── test_batch_layer.py
 │   ├── test_speed_layer.py
-│   ├── test_serving_layer.py
-│   └── test_data_quality.py
+│   ├── test_query_merger.py     # Serving Layer: Query Merger 3 trường hợp + FastAPI
+│   ├── test_data_quality.py
+│   ├── test_dagster_pipeline.py
+│   ├── test_dashboard_components.py
+│   └── test_integration.py      # Cần Docker (ClickHouse, Kafka, Redis)
 │
 ├── dashboard/                   # Dashboard UI cục bộ (Streamlit)
 │   ├── app.py                   # Streamlit main app
@@ -266,7 +284,7 @@ lakehouse-lambda-benchmark/
 | Speed Views | ClickHouse `speed_agg` + Redis | Range query provisional + latest hot cache |
 | Serving API | FastAPI | Query Merger + REST |
 | Orchestration | Dagster | Asset lineage, schedules |
-| Dashboard | Streamlit / Metabase | BI visualization |
+| Dashboard | Streamlit, Web tĩnh trên Vercel | Giám sát nến, đối soát, chất lượng dữ liệu |
 | Containers | Docker Compose | Dev environment |
 
 ---
@@ -290,7 +308,12 @@ cp .env.example .env
 docker compose up -d
 ```
 
-Lệnh trên sẽ khởi chạy toàn bộ: Kafka, Spark, MinIO, ClickHouse, Redis, Dagster.
+Lệnh trên khởi chạy 13 dịch vụ: Kafka, MinIO, Iceberg REST, cụm Spark (master/worker), tầng tốc độ, ClickHouse, Redis, FastAPI, Streamlit, Dagster (đọc Kafka mỗi 15 phút, `BATCH_FROM_KAFKA=true`) và batch-pipeline. Hai dịch vụ chỉ chạy khi bật profile:
+
+```bash
+docker compose --profile ingestion up -d ingestion-producer  # Binance WebSocket -> Kafka
+docker compose --profile dbt up -d spark-thrift              # Thrift Server 6 GB cho dbt
+```
 
 ### 4. Verify Services
 ```bash

@@ -32,7 +32,7 @@ import random
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Tuple
 
 # ── path setup ──────────────────────────────────────────────────────────────
 ROOT_DIR = Path(__file__).resolve().parents[1]

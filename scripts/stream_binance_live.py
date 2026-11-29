@@ -90,7 +90,12 @@ def _print_stats(ws_client) -> None:
     )
 
 
-def stream_binance_live(top_n: int, bootstrap_servers: str) -> None:
+def stream_binance_live(
+    top_n: int,
+    bootstrap_servers: str,
+    late_rate: float = 0.0,
+    duplicate_rate: float = 0.0,
+) -> None:
     """Vong lap stream lien tuc du lieu that tu Binance cho den khi Ctrl+C."""
     global _running, _start_time
 
@@ -99,6 +104,7 @@ def stream_binance_live(top_n: int, bootstrap_servers: str) -> None:
 
     try:
         from src.ingestion.binance_ws import BinanceWebSocketProducer
+        from src.ingestion.fault_injector import FaultInjector
         from src.ingestion.kafka_producer import ResilientKafkaProducer
     except ImportError as exc:
         print(f"{RED}[FAIL] Khong import duoc module ingestion: {exc}{RESET}")
@@ -117,7 +123,11 @@ def stream_binance_live(top_n: int, bootstrap_servers: str) -> None:
 
     # ── Khoi tao Binance WebSocket Client ────────────────────────────────────
     global _ws_client_ref
-    ws_client = BinanceWebSocketProducer(kafka_producer=producer, top_n=top_n)
+    ws_client = BinanceWebSocketProducer(
+        kafka_producer=producer,
+        top_n=top_n,
+        fault_injector=FaultInjector(late_data_rate=late_rate, duplicate_rate=duplicate_rate),
+    )
     _ws_client_ref = ws_client
 
     # In thong ke sau moi 50 ticks
@@ -199,9 +209,22 @@ def _parse_args() -> argparse.Namespace:
         "--bootstrap", type=str, default="localhost:9094",
         help="Kafka bootstrap servers (mac dinh: localhost:9094)"
     )
+    parser.add_argument(
+        "--late-rate", type=float, default=0.0,
+        help="Ty le su kien bi lui trade_time 1-5 phut (tiem late_data). Mac dinh: 0",
+    )
+    parser.add_argument(
+        "--duplicate-rate", type=float, default=0.0,
+        help="Ty le su kien bi phat lap (tiem duplicate). Mac dinh: 0",
+    )
     return parser.parse_args()
 
 
 if __name__ == "__main__":
     args = _parse_args()
-    stream_binance_live(top_n=args.top, bootstrap_servers=args.bootstrap)
+    stream_binance_live(
+        top_n=args.top,
+        bootstrap_servers=args.bootstrap,
+        late_rate=args.late_rate,
+        duplicate_rate=args.duplicate_rate,
+    )

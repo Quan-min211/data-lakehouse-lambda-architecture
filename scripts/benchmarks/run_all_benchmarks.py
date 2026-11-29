@@ -51,7 +51,7 @@ def _separator(title: str) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Chay toan bo 3 benchmark")
+    parser = argparse.ArgumentParser(description="Chay toan bo 4 benchmark")
     parser.add_argument(
         "--runs", type=int, default=30,
         help="So lan lap lai cho Benchmark 1 va 3. Mac dinh: 30",
@@ -61,8 +61,8 @@ def main() -> None:
         help="Danh sach coin symbols. Mac dinh: BTCUSDT ETHUSDT",
     )
     parser.add_argument(
-        "--watermark-offset-hours", type=int, default=24,
-        help="Mock watermark offset (gio) cho Benchmark 1. Mac dinh: 24",
+        "--watermark-offset-hours", type=float, default=24,
+        help="Mock watermark offset (gio) cho Benchmark 1. Mac dinh: 24; 0.25 de Q3 la Truong hop 3",
     )
     parser.add_argument(
         "--hours-back", type=int, default=2,

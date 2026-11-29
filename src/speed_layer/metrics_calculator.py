@@ -13,6 +13,9 @@ from __future__ import annotations
 
 from typing import Dict, Any, List, TYPE_CHECKING
 
+# 4 chu so lam gia cac dong gia nho (PEPE/SHIB ~0.00001) thanh 0.0; dung chung cho Speed, Batch va Serving
+PRICE_DECIMALS = 8
+
 if TYPE_CHECKING:
     from pyspark.sql.column import Column
 
@@ -30,7 +33,7 @@ class MetricsCalculator:
             return 0.0
         total_value = sum(float(t["price"]) * float(t["quantity"]) for t in trades)
         total_volume = sum(float(t["quantity"]) for t in trades)
-        return round(total_value / total_volume, 6) if total_volume > 0 else 0.0
+        return round(total_value / total_volume, PRICE_DECIMALS) if total_volume > 0 else 0.0
 
     @staticmethod
     def calculate_ohlcv_python(trades: List[Dict[str, Any]]) -> Dict[str, Any]:
@@ -61,13 +64,13 @@ class MetricsCalculator:
         low_p = min(prices)
         total_vol = sum(quantities)
         total_val = sum(p * q for p, q in zip(prices, quantities))
-        vwap = round(total_val / total_vol, 6) if total_vol > 0 else 0.0
+        vwap = round(total_val / total_vol, PRICE_DECIMALS) if total_vol > 0 else 0.0
 
         return {
-            "open": round(open_p, 4),
-            "high": round(high_p, 4),
-            "low": round(low_p, 4),
-            "close": round(close_p, 4),
+            "open": round(open_p, PRICE_DECIMALS),
+            "high": round(high_p, PRICE_DECIMALS),
+            "low": round(low_p, PRICE_DECIMALS),
+            "close": round(close_p, PRICE_DECIMALS),
             "volume": round(total_vol, 6),
             "trade_count": len(sorted_trades),
             "vwap": vwap,

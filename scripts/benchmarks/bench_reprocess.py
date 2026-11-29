@@ -296,8 +296,8 @@ def run_benchmark(
     hours_back: int,
     window_hours: int,
     reference_time: Optional[datetime] = None,
-    auto_seed: bool = True,
-    force_seed: bool = True,
+    auto_seed: bool = False,
+    force_seed: bool = False,
 ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
     """
     Fetch batch and speed candles for each symbol, compute accuracy metrics.
@@ -310,11 +310,11 @@ def run_benchmark(
         reference_time: UTC anchor for time window. When None, auto-detected
             from MAX(window_start) in batch_agg so the window always lands
             on real data.
-        auto_seed: If True, automatically populate provisional speed_agg candles
-            when speed_agg is empty for the window.
-        force_seed: If True, regenerate the provisional Speed View for every
-            benchmark window. This makes each run comparable and prevents
-            stale demo revisions from affecting the metrics.
+        auto_seed: If True, populate a simulated speed_agg (batch_agg x Gaussian
+            noise) when speed_agg is empty for the window.
+        force_seed: If True, overwrite speed_agg with the simulated view for every
+            window. The resulting MAPE then measures the injected noise, not the
+            real error of Spark Streaming, so both default to False.
 
     Returns:
         Tuple of (all_candle_rows, all_summary_rows).
@@ -524,12 +524,15 @@ def main() -> None:
         help=f"Duong dan file CSV dau ra. Mac dinh: {OUTPUT_CSV}",
     )
     parser.add_argument(
-        "--no-auto-seed", dest="auto_seed", action="store_false", default=True,
-        help="Khong seed tu dong neu Speed View trong (chi co tac dung voi --no-force-seed).",
+        "--auto-seed", action="store_true",
+        help="Seed Speed View MO PHONG (batch_agg x nhieu Gaussian) neu speed_agg trong.",
     )
     parser.add_argument(
-        "--no-force-seed", dest="force_seed", action="store_false", default=True,
-        help="Dung lai Speed View hien co thay vi tao lai du lieu provisional cho moi lan benchmark.",
+        "--force-seed", action="store_true",
+        help=(
+            "Ghi de speed_agg bang Speed View MO PHONG cho moi cua so (cach do cua dot "
+            "2026-11-11). Mac dinh: do speed_agg that do Spark Streaming ghi."
+        ),
     )
     args = parser.parse_args()
 
@@ -545,6 +548,10 @@ def main() -> None:
             logger.error("--reference-time khong hop le: %s", exc)
             sys.exit(1)
 
+    logger.info(
+        "Nguon Speed View: %s",
+        "MO PHONG (force_seed)" if args.force_seed else "speed_agg that tu Spark Streaming",
+    )
     candle_rows, summary_rows = run_benchmark(
         symbols=args.symbols,
         hours_back=args.hours_back,

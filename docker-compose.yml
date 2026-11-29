@@ -171,6 +171,8 @@ services:
     mem_limit: 4g
 
   spark-thrift:
+    # Chi dbt dung Thrift Server (6 GB): bat bang `docker compose --profile dbt up -d spark-thrift`
+    profiles: ["dbt"]
     build:
       context: .
       dockerfile: Dockerfile.spark-thrift
@@ -199,6 +201,7 @@ services:
           --conf spark.sql.iceberg.vectorization.enabled=false \
           --conf spark.sql.parquet.enableVectorizedReader=false \
           --conf spark.sql.legacy.createHiveTableByDefault=false \
+          --conf spark.sql.extensions=org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions \
           --conf spark.sql.sources.default=parquet \
           --hiveconf hive.server2.thrift.bind.host=0.0.0.0 \
           --hiveconf hive.server2.thrift.port=10000 \
@@ -218,6 +221,13 @@ services:
           --conf spark.hadoop.fs.s3a.connection.ssl.enabled=false
         sleep 3
         tail -f /opt/spark/logs/* 2>/dev/null || tail -f /dev/null
+    # tail giu container song ca khi ThriftServer da chet -> healthcheck do cong JDBC that
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/localhost/10000' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
     depends_on:
       - iceberg-rest
       - minio-setup
@@ -272,6 +282,7 @@ services:
       - ./src:/app/src
       - ./configs:/app/configs:ro    # topics.yaml + redis.yaml duoc src/utils/config.py nap
       - speed-checkpoints:/app/checkpoints
+      - spark-ivy-cache:/root/.ivy2  # khong tai lai JAR Kafka connector moi lan tao lai container
     depends_on:
       kafka:
         condition: service_healthy
@@ -343,6 +354,8 @@ services:
     depends_on:
       minio:
         condition: service_healthy
+      minio-setup:
+        condition: service_completed_successfully  # bucket s3://warehouse phai ton tai truoc
       iceberg-rest:
         condition: service_started
       clickhouse:
@@ -493,6 +506,9 @@ services:
       - SPARK_MASTER_URL=spark://spark-master:7077
       - BATCH_WRITE_ICEBERG=true
       - BATCH_ICEBERG_STRICT=true
+      # Doc giao dich that tu Kafka theo offset thay vi nap lai du lieu mau tinh
+      - BATCH_FROM_KAFKA=true
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
     volumes:
       - ./src:/app/src
       - ./dagster_project:/app/dagster_project
@@ -502,11 +518,50 @@ services:
     depends_on:
       clickhouse:
         condition: service_healthy
-      spark-thrift:
+      kafka:
+        condition: service_healthy
+      # SPARK_MASTER_URL tro toi cum Spark va Bronze ghi Iceberg tren MinIO
+      spark-master:
+        condition: service_started
+      spark-worker:
+        condition: service_started
+      minio-setup:
+        condition: service_completed_successfully
+      iceberg-rest:
         condition: service_started
     networks:
       - lakehouse-net
     mem_limit: 1g
+
+  # ---------------------------------------------------------------------------
+  # INGESTION PRODUCER — Binance WebSocket -> Kafka (khong tu chay)
+  # Bat bang: docker compose --profile ingestion up -d ingestion-producer
+  # Dung lai anh cua Dagster (requirements.txt da co websocket-client, kafka-python)
+  # ---------------------------------------------------------------------------
+  ingestion-producer:
+    profiles: ["ingestion"]
+    build:
+      context: .
+      dockerfile: Dockerfile.dagster
+    container_name: lakehouse-ingestion-producer
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - PYTHONPATH=/app
+      - PYTHONIOENCODING=utf-8
+    command: ["python", "-u", "scripts/stream_binance_live.py", "--top", "2", "--bootstrap", "kafka:9092"]
+    volumes:
+      - ./src:/app/src
+      - ./scripts:/app/scripts
+      - ./configs:/app/configs:ro
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks:
+      - lakehouse-net
+    mem_limit: 384m
 
 # =============================================================================
 # VOLUMES

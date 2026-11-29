@@ -13,7 +13,6 @@ Script kiểm tra & xác thực khả năng chạy dbt models qua Spark Thrift S
 
 from __future__ import annotations
 
-import os
 import socket
 import subprocess
 import sys
@@ -76,7 +75,7 @@ def check_thrift_port(retries: int = 30, delay: float = 2.0) -> bool:
                 time.sleep(delay)
             else:
                 print(f"\n  {RED}[FAIL]{RESET} Không kết nối được port {THRIFT_PORT}: {sock_err}")
-                print(f"  {YELLOW}Khởi động spark-thrift: docker compose up -d spark-thrift{RESET}")
+                print(f"  {YELLOW}Khởi động spark-thrift: docker compose --profile dbt up -d spark-thrift{RESET}")
                 print(f"  {YELLOW}Xem log: docker compose logs -f spark-thrift{RESET}")
                 return False
     return False

@@ -1155,15 +1155,15 @@
           <div class="slide-inner">
             <div class="slide-pill pill-emerald">Phần 4</div>
             <h2 class="slide-title">Kết quả kiểm thử tự động (Unit &amp; Integration Tests)</h2>
-            <p class="slide-desc">Hệ thống áp dụng phương pháp kiểm thử toàn diện với pytest. Tất cả 81 unit tests trên cả 5 tầng kiến trúc đều vượt qua với tỷ lệ thành công 100%.</p>
+            <p class="slide-desc">Hệ thống áp dụng phương pháp kiểm thử toàn diện với pytest. Ngày 2026-11-29, toàn bộ 95 unit test (7 nhóm, <code>python scripts/run_tests.py</code>) và 18 integration test chạy trên Docker đều đạt.</p>
 
             <div class="grid-4" style="margin-bottom:20px;">
               <div class="metric-box">
-                <div class="metric-val" style="color:var(--green)">81</div>
+                <div class="metric-val" style="color:var(--green)">95</div>
                 <div class="metric-lbl">Tổng số Tests</div>
               </div>
               <div class="metric-box">
-                <div class="metric-val" style="color:var(--green)">81</div>
+                <div class="metric-val" style="color:var(--green)">95</div>
                 <div class="metric-lbl">Passed</div>
               </div>
               <div class="metric-box">
@@ -1190,7 +1190,7 @@
                 <tbody>
                   <!-- test_ingestion.py -->
                   <tr>
-                    <td rowspan="3" style="font-family:'JetBrains Mono',monospace;color:var(--cyan);vertical-align:middle;font-weight:700;">test_ingestion.py<br><span style="color:var(--text-dim);font-size:11px;">8 tests</span></td>
+                    <td rowspan="3" style="font-family:'JetBrains Mono',monospace;color:var(--cyan);vertical-align:middle;font-weight:700;">test_ingestion.py<br><span style="color:var(--text-dim);font-size:11px;">17 tests</span></td>
                     <td><code>test_duplicate_injection</code></td>
                     <td>Tiêm duplicate 100% → pipeline sinh 2 bản ghi cùng <code>trade_id</code></td>
                     <td><span class="status-badge status-ok">PASS</span></td>
@@ -1211,7 +1211,7 @@
 
                   <!-- test_speed_layer.py -->
                   <tr>
-                    <td rowspan="3" style="font-family:'JetBrains Mono',monospace;color:var(--amber);vertical-align:middle;font-weight:700;">test_speed_layer.py<br><span style="color:var(--text-dim);font-size:11px;">17 tests</span></td>
+                    <td rowspan="3" style="font-family:'JetBrains Mono',monospace;color:var(--amber);vertical-align:middle;font-weight:700;">test_speed_layer.py<br><span style="color:var(--text-dim);font-size:11px;">19 tests</span></td>
                     <td><code>test_vwap_calculation</code></td>
                     <td>4 giao dịch, qty=[1,2,1,1] → VWAP = 303,500/5 = <strong>60,700.0</strong></td>
                     <td><span class="status-badge status-ok">PASS</span></td>
@@ -1232,14 +1232,14 @@
 
                   <!-- test_query_merger.py -->
                   <tr>
-                    <td rowspan="3" style="font-family:'JetBrains Mono',monospace;color:var(--green);vertical-align:middle;font-weight:700;">test_query_merger.py<br><span style="color:var(--text-dim);font-size:11px;">24 tests</span></td>
+                    <td rowspan="3" style="font-family:'JetBrains Mono',monospace;color:var(--green);vertical-align:middle;font-weight:700;">test_query_merger.py<br><span style="color:var(--text-dim);font-size:11px;">17 tests</span></td>
                     <td><code>test_case_1_history_query</code></td>
                     <td>T_end=12:00 ≤ W=12:00 → 100% Batch, Δ=0.0, status=RECONCILED</td>
                     <td><span class="status-badge status-ok">PASS</span></td>
                     <td>Chứng minh Case 1 trả về Ground Truth chính xác tuyệt đối</td>
                   </tr>
                   <tr>
-                    <td><code>test_case_3_hybrid_zero_double_count</code></td>
+                    <td><code>test_case_3_hybrid_query_and_zero_double_counting</code></td>
                     <td>4 nến: 2 Batch (11:58–12:00) + 2 Speed (12:00–12:02), không nến nào trùng</td>
                     <td><span class="status-badge status-ok">PASS</span></td>
                     <td><strong>Điểm cốt lõi RQ2:</strong> Zero Double-Counting — ghép nguồn không sinh bản ghi nhân đôi</td>
@@ -1253,7 +1253,7 @@
 
                   <!-- test_dashboard_components.py -->
                   <tr>
-                    <td style="font-family:'JetBrains Mono',monospace;color:var(--purple);vertical-align:middle;font-weight:700;">test_dashboard_components.py<br><span style="color:var(--text-dim);font-size:11px;">27 tests</span></td>
+                    <td style="font-family:'JetBrains Mono',monospace;color:var(--purple);vertical-align:middle;font-weight:700;">test_dashboard_components.py<br><span style="color:var(--text-dim);font-size:11px;">12 tests</span></td>
                     <td><code>test_candle_status_badge, test_kpi_cards, test_mae_table</code></td>
                     <td>Badge Reconciled/Provisional đúng màu, 5 KPI cards render đúng giá trị, MAE tính đúng</td>
                     <td><span class="status-badge status-ok">PASS</span></td>

@@ -21,8 +21,11 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
+from src.speed_layer.metrics_calculator import PRICE_DECIMALS
+from src.speed_layer.spike_detector import SpikeDetector
 from src.utils.logger import setup_logger
 
+_SPIKE_DETECTOR = SpikeDetector()
 logger = setup_logger("tidb_cloud_backend")
 
 BINANCE_ENDPOINTS = [
@@ -69,7 +72,9 @@ class TiDBCloudServingBackend:
         self.password = os.getenv("TIDB_PASSWORD", "").strip()
         self.database = os.getenv("TIDB_DATABASE", "lakehouse_dbt").strip()
 
-        self._lock = threading.Lock()
+        self._lock = threading.Lock()  # bao ve _batch_mem/_speed_mem (giu ngan, khong I/O)
+        # Tuan tu hoa _sync_symbol: nhieu request cung luc khong cung goi Binance (thundering herd)
+        self._sync_lock = threading.Lock()
         self._schema_ready = False
 
         # Bộ nhớ đệm nóng trong tiến trình (giúp phản hồi < 30ms và giữ vai trò như Redis Hot Cache)
@@ -184,13 +189,17 @@ class TiDBCloudServingBackend:
             sign = 1.0 if (digest % 2 == 0) else -1.0
             vwap_factor = 1.0 + sign * (0.00018 + (digest % 7) * 0.00004)
             vol_factor = 1.0 - (0.006 + (digest % 9) * 0.0012)
-            speed_row["vwap"] = round(batch_row["vwap"] * vwap_factor, 4)
+            speed_row["vwap"] = round(batch_row["vwap"] * vwap_factor, PRICE_DECIMALS)
             speed_row["volume"] = round(max(batch_row["volume"] * vol_factor, 0.0001), 6)
 
         return speed_row
 
     def _sync_symbol(self, symbol: str) -> None:
         """Đảm bảo dữ liệu của symbol luôn tươi mới từ Binance và đồng bộ xuống TiDB Cloud."""
+        with self._sync_lock:
+            self._sync_symbol_locked(symbol)
+
+    def _sync_symbol_locked(self, symbol: str) -> None:
         sym = symbol.strip().upper()
         now_mono = time.monotonic()
 
@@ -232,22 +241,22 @@ class TiDBCloudServingBackend:
                     trades = int(k[8])
                     vwap = (quote_vol / vol) if vol > 0 else ((o_p + h_p + l_p + c_p) / 4.0)
 
-                    body_pct = abs(c_p - o_p) / o_p if o_p > 0 else 0.0
-                    range_pct = (h_p - l_p) / l_p if l_p > 0 else 0.0
-                    # Ngưỡng đột biến 1m thực tế hoặc ngưỡng chuẩn khóa luận (>= 0.45% trong 1 phút hoặc >= 2%)
-                    is_spike = 1 if (body_pct >= 0.0045 or range_pct >= 0.0065) else 0
+                    # Cùng ngưỡng SpikeDetector với Speed/Batch Layer
+                    is_spike = _SPIKE_DETECTOR.is_spike_python(
+                        {"open": o_p, "high": h_p, "low": l_p, "close": c_p}
+                    )
 
                     candle = {
                         "symbol": sym,
                         "window_start": w_start,
                         "window_end": w_end,
-                        "open_price": round(o_p, 4),
-                        "high_price": round(h_p, 4),
-                        "low_price": round(l_p, 4),
-                        "close_price": round(c_p, 4),
+                        "open_price": round(o_p, PRICE_DECIMALS),
+                        "high_price": round(h_p, PRICE_DECIMALS),
+                        "low_price": round(l_p, PRICE_DECIMALS),
+                        "close_price": round(c_p, PRICE_DECIMALS),
                         "volume": round(vol, 6),
                         "trade_count": trades,
-                        "vwap": round(vwap, 4),
+                        "vwap": round(vwap, PRICE_DECIMALS),
                         "is_spike": is_spike,
                     }
 
@@ -358,11 +367,9 @@ class TiDBCloudServingBackend:
             conn = self._connect_tidb()
             try:
                 self._ensure_tables(conn)
+                loaded: Dict[str, Dict[datetime, Dict[str, Any]]] = {"cloud_batch_agg": {}, "cloud_speed_agg": {}}
                 with conn.cursor() as cur:
-                    for tbl, target_dict in [
-                        ("cloud_batch_agg", self._batch_mem.setdefault(symbol, {})),
-                        ("cloud_speed_agg", self._speed_mem.setdefault(symbol, {})),
-                    ]:
+                    for tbl, target_dict in loaded.items():
                         cur.execute(
                             f"""
                             SELECT symbol, window_start, window_end, open_price, high_price,
@@ -390,6 +397,10 @@ class TiDBCloudServingBackend:
                                 "vwap": float(row[9]),
                                 "is_spike": int(row[10] or 0),
                             }
+                # Doc TiDB xong moi ghi vao bo nho, duoi khoa du lieu
+                with self._lock:
+                    self._batch_mem.setdefault(symbol, {}).update(loaded["cloud_batch_agg"])
+                    self._speed_mem.setdefault(symbol, {}).update(loaded["cloud_speed_agg"])
                 self._last_tidb_ok = True
             finally:
                 conn.close()
@@ -422,11 +433,12 @@ class TiDBCloudServingBackend:
         if end_time.tzinfo is None:
             end_time = end_time.replace(tzinfo=timezone.utc)
 
-        store = self._batch_mem.get(sym, {}) if table == "batch_agg" else self._speed_mem.get(sym, {})
-        rows = [
-            row for ws, row in store.items()
-            if start_time <= ws < end_time
-        ]
+        with self._lock:
+            store = self._batch_mem.get(sym, {}) if table == "batch_agg" else self._speed_mem.get(sym, {})
+            rows = [
+                row for ws, row in store.items()
+                if start_time <= ws < end_time
+            ]
         rows.sort(key=lambda r: r["window_start"])
         return rows
 
@@ -434,16 +446,16 @@ class TiDBCloudServingBackend:
         """Trả về cây nến thời gian thực mới nhất cho endpoint /api/speed/latest."""
         sym = symbol.strip().upper()
         self._sync_symbol(sym)
-        speed_map = self._speed_mem.get(sym, {})
-        if not speed_map:
+        with self._lock:
+            speed_map = self._speed_mem.get(sym, {})
+            c = dict(speed_map[max(speed_map.keys())]) if speed_map else None
+        if c is None:
             return {
                 "symbol": sym,
                 "cache_status": "miss",
                 "redis_key": f"speed_views:{sym}:latest",
                 "candle": None,
             }
-        latest_ws = max(speed_map.keys())
-        c = dict(speed_map[latest_ws])
         c["window_start"] = c["window_start"].isoformat()
         c["window_end"] = c["window_end"].isoformat()
         return {
@@ -529,8 +541,10 @@ class TiDBCloudServingBackend:
                 tidb_ok = False
 
         return [
-            {"name": "clickhouse", "status": "ok" if tidb_ok else "degraded", "note": "TiDB Cloud Serving Store"},
-            {"name": "redis", "status": "ok" if self._last_binance_ok else "degraded", "note": "In-Memory Speed Cache"},
-            {"name": "kafka", "status": "ok" if self._last_binance_ok else "degraded", "note": "Binance Live Stream"},
+            # Ban demo Cloud khong chay ClickHouse/Redis/Kafka: bao dung su that, khong mao danh "ok"
+            {"name": "clickhouse", "status": "not_deployed", "note": "Cloud demo: nến lưu trên TiDB Cloud"},
+            {"name": "redis", "status": "not_deployed", "note": "Cloud demo: cache trong RAM tiến trình"},
+            {"name": "kafka", "status": "not_deployed", "note": "Cloud demo: kéo nến 1m từ Binance REST, không có Kafka/Spark"},
+            {"name": "binance_rest", "status": "ok" if self._last_binance_ok else "degraded"},
             {"name": "tidb", "status": "ok" if tidb_ok else "unavailable", "host": self.host, "port": self.port},
         ]

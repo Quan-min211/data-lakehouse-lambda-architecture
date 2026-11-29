@@ -17,8 +17,6 @@ Su dung:
 from __future__ import annotations
 
 import csv
-import math
-from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Tuple
 
@@ -278,9 +276,10 @@ def plot_benchmark3_compaction() -> Path | None:
 
     before_lats = []
     after_lats = []
-    file_before = 93
-    file_after = 8
-    speedup = 3.90
+    # Khong dung so mac dinh gia: moi gia tri phai doc tu dong mode=real trong CSV
+    file_before = 0
+    file_after = 0
+    speedup = 0.0
 
     with open(csv_file, "r", encoding="utf-8") as f:
         reader = csv.DictReader(f)

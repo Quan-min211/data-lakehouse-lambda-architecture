@@ -7,11 +7,14 @@ Mục tiêu: Tạo Ground Truth cho các bài Benchmark định lượng (Data Q
 
 import random
 import time
-from typing import List, Optional
+from typing import List
 from .models import TradeEvent
 from ..utils.logger import setup_logger
 
 logger = setup_logger("fault_injector")
+
+# Trần bộ đệm out-of-order: vượt trần thì phát bản cũ nhất ngay để RAM không tăng vô hạn
+MAX_PENDING_OUT_OF_ORDER = 1000
 
 
 class FaultInjector:
@@ -43,6 +46,9 @@ class FaultInjector:
             late_min_seconds (int): Độ trễ tối thiểu tính bằng giây.
             late_max_seconds (int): Độ trễ tối đa tính bằng giây.
         """
+        rates = (duplicate_rate, late_data_rate, out_of_order_rate, schema_invalid_rate)
+        if any(r < 0 for r in rates) or sum(rates) > 1.0 + 1e-9:
+            raise ValueError(f"Tỷ lệ lỗi phải >= 0 và tổng <= 1.0 (nhận {rates})")
         self.duplicate_rate = duplicate_rate
         self.late_data_rate = late_data_rate
         self.out_of_order_rate = out_of_order_rate
@@ -125,6 +131,8 @@ class FaultInjector:
             )
             self.pending_out_of_order.append(ooo_event)
             logger.debug(f"[Fault Injected] Out-of-Order buffer trade_id={event.trade_id}")
+            if len(self.pending_out_of_order) > MAX_PENDING_OUT_OF_ORDER:
+                results.append(self.pending_out_of_order.pop(0))
             return results
 
         # Sự kiện bình thường
@@ -139,7 +147,8 @@ class FaultInjector:
                 quantity=event.quantity,
                 trade_time=event.trade_time,
                 is_buyer_maker=event.is_buyer_maker,
-                ingestion_time=int(time.time() * 1000) + random.randint(10, 500),
+                # Bằng ingestion_time bản gốc: tie-break của DQ giữ bản đến trước (bản sạch)
+                ingestion_time=event.ingestion_time,
                 is_injected=True,
                 fault_type="duplicate"
             )

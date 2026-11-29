@@ -7,7 +7,6 @@ trong kho mã nguồn vào thư mục 'report_materials/' để phục vụ vi�
 
 from __future__ import annotations
 
-import os
 import shutil
 import sys
 from pathlib import Path

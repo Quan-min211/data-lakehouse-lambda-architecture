@@ -7,7 +7,6 @@ Chạy trong 20 giây hoặc nhận 100 giao dịch thật rồi dừng để hi
 
 import os
 import sys
-import json
 import time
 import threading
 

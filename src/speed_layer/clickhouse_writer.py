@@ -11,7 +11,6 @@ vào ClickHouse table 'lakehouse.speed_agg' (Trạng thái: Provisional).
 """
 
 import os
-import sys
 import time
 from datetime import datetime, timezone
 from typing import Optional, List, Dict, Any
@@ -31,10 +30,10 @@ logger = setup_logger("clickhouse_writer")
 class ClickHouseSpeedWriter:
     """Quản lý kết nối và ghi dữ liệu Speed Views vào ClickHouse."""
 
-    DDL_INIT_DATABASE = "CREATE DATABASE IF NOT EXISTS lakehouse;"
+    DDL_INIT_DATABASE = "CREATE DATABASE IF NOT EXISTS {db};"
     
     DDL_INIT_SPEED_AGG = """
-    CREATE TABLE IF NOT EXISTS lakehouse.speed_agg
+    CREATE TABLE IF NOT EXISTS {db}.speed_agg
     (
         symbol          LowCardinality(String),
         window_start    DateTime64(3, 'UTC'),
@@ -94,8 +93,8 @@ class ClickHouseSpeedWriter:
         """Kiểm tra và tạo database & table nếu chưa tồn tại."""
         try:
             client = self.get_client()
-            client.command(self.DDL_INIT_DATABASE)
-            client.command(self.DDL_INIT_SPEED_AGG)
+            client.command(self.DDL_INIT_DATABASE.format(db=self.database))
+            client.command(self.DDL_INIT_SPEED_AGG.format(db=self.database))
             logger.info(f"Đã khởi tạo thành công schema ClickHouse 'lakehouse.speed_agg' tại {self.host}:{self.port}")
             return True
         except Exception as e:
@@ -153,12 +152,12 @@ class ClickHouseSpeedWriter:
             "created_at",
         ]
 
-        client.insert("lakehouse.speed_agg", data, column_names=columns)
+        client.insert(f"{self.database}.speed_agg", data, column_names=columns)
         logger.info(f"Đã ghi thành công {len(data)} nến vào 'lakehouse.speed_agg'")
 
         if self.redis_writer is not None:
             cached = self.redis_writer.write_records(records)
-            logger.info(f"Đã cache {cached}/{len(data)} nến Speed View vào Redis")
+            logger.info(f"Đã cache nến mới nhất của {cached} symbol (từ {len(data)} nến) vào Redis")
 
         return len(data)
 
@@ -176,15 +175,15 @@ class ClickHouseSpeedWriter:
 
         logger.info(f"[Batch {batch_id}] Nhận {count} bản ghi tổng hợp từ Spark Streaming.")
 
-        # Thu thập dữ liệu dạng Dict để nạp vào ClickHouse & Redis
-        # Mapping cấu trúc window.start và window.end
+        # collect() tra datetime naive theo mui gio cua tien trinh Python (khong phai UTC
+        # tren host Windows UTC+7), nen doi sang UTC aware truoc khi ghi ClickHouse & Redis
         collected = []
         for row in rows:
             r_dict = row.asDict(recursive=True)
-            if "window" in r_dict:
-                w = r_dict["window"]
-                r_dict["window_start"] = w["start"]
-                r_dict["window_end"] = w["end"]
+            for col in ("window_start", "window_end"):
+                v = r_dict.get(col)
+                if isinstance(v, datetime) and v.tzinfo is None:
+                    r_dict[col] = v.astimezone(timezone.utc)
             collected.append(r_dict)
 
         self.write_records(collected)

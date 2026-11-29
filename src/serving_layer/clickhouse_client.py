@@ -6,7 +6,6 @@ Client truy vấn dữ liệu nến từ ClickHouse:
 - lakehouse.speed_agg (Near-realtime - Provisional)
 """
 
-import os
 import re
 import threading
 from datetime import datetime, timezone
@@ -42,7 +41,7 @@ class ClickHouseQueryClient:
         port: Optional[int] = None,
         user: Optional[str] = None,
         password: Optional[str] = None,
-        database: str = "lakehouse",
+        database: Optional[str] = None,
         mock_data: Optional[Dict[str, List[Dict[str, Any]]]] = None,
     ):
         ch_config = get_clickhouse_config()
@@ -50,10 +49,11 @@ class ClickHouseQueryClient:
         self.port = port or ch_config.port
         self.user = user or ch_config.user
         self.password = password or ch_config.password
-        self.database = database
+        self.database = database or ch_config.database
         self._mock_data = mock_data or {}
         self._client = None
         self._query_lock = threading.Lock()
+        self._init_lock = threading.Lock()  # tranh 2 request cung khoi tao client lazy
 
     @classmethod
     def _sanitize_symbol(cls, symbol: str) -> str:
@@ -78,6 +78,10 @@ class ClickHouseQueryClient:
 
     def get_client(self):
         """Khởi tạo kết nối ClickHouse."""
+        with self._init_lock:
+            return self._get_client_unlocked()
+
+    def _get_client_unlocked(self):
         if self._client is None:
             if clickhouse_connect is None:
                 logger.error(

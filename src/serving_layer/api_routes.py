@@ -41,7 +41,8 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    # API khong dung cookie/auth; "*" kem credentials khien Starlette phan chieu moi Origin
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -144,8 +145,11 @@ async def health_check():
     }
 
 
+# Endpoint co I/O dong bo (clickhouse_connect, redis, pymysql, socket, urllib) khai bao `def`
+# de FastAPI chay trong threadpool; `async def` se chan event loop cua Uvicorn.
+
 @app.get("/api/system/status", tags=["System"])
-async def get_system_status():
+def get_system_status():
     """Return dependency and freshness status for dashboard/demo readiness."""
     now = datetime.now(timezone.utc)
     watermark = _watermark_reader.get_watermark(layer="batch_layer")
@@ -183,8 +187,28 @@ async def get_system_status():
     }
 
 
+_redis_client: Optional[Any] = None
+
+
+def _get_redis_client():
+    """Client Redis dung chung (redis.Redis tu giu ConnectionPool an toan da luong)."""
+    global _redis_client
+    if _redis_client is None:
+        import redis
+        cfg = get_redis_config()
+        _redis_client = redis.Redis(
+            host=cfg.host,
+            port=cfg.port,
+            password=cfg.password or None,
+            decode_responses=True,
+            socket_connect_timeout=0.3,
+            socket_timeout=0.3,
+        )
+    return _redis_client
+
+
 @app.get("/api/speed/latest", tags=["Market Data"])
-async def get_latest_speed_candle(
+def get_latest_speed_candle(
     symbol: str = Query("BTCUSDT", description="Cặp coin cần đọc từ Redis hot cache"),
 ):
     """Read the latest provisional Speed candle from Redis hot cache (or Cloud speed memory)."""
@@ -194,16 +218,7 @@ async def get_latest_speed_candle(
     cfg = get_redis_config()
     key = f"{cfg.key_prefix}:{symbol.upper()}:latest"
     try:
-        import redis
-        client = redis.Redis(
-            host=cfg.host,
-            port=cfg.port,
-            password=cfg.password or None,
-            decode_responses=True,
-            socket_connect_timeout=0.3,
-            socket_timeout=0.3,
-        )
-        raw = client.get(key)
+        raw = _get_redis_client().get(key)
         if raw is None:
             return {
                 "symbol": symbol.upper(),
@@ -237,7 +252,7 @@ async def root():
 
 
 @app.get("/api/watermark", response_model=WatermarkResponse, tags=["Metadata"])
-async def get_watermark(layer: str = Query("batch_layer", description="Tên layer")):
+def get_watermark(layer: str = Query("batch_layer", description="Tên layer")):
     """Lấy mốc System Watermark hiện tại từ ClickHouse / TiDB Cloud."""
     wm = _watermark_reader.get_watermark(layer=layer)
     return WatermarkResponse(
@@ -249,7 +264,7 @@ async def get_watermark(layer: str = Query("batch_layer", description="Tên laye
 
 
 @app.get("/api/market", response_model=MarketDataResponse, tags=["Market Data"])
-async def get_market_data(
+def get_market_data(
     symbol: str = Query("BTCUSDT", description="Cặp coin cần truy vấn (ví dụ: BTCUSDT)"),
     start_time: Optional[str] = Query(None, description="Thời gian bắt đầu (ISO hoặc epoch ms)"),
     end_time: Optional[str] = Query(None, description="Thời gian kết thúc (ISO hoặc epoch ms)"),
@@ -279,7 +294,7 @@ async def get_market_data(
 
 
 @app.get("/api/reconciliation", response_model=List[ReconciliationDetail], tags=["Audit & Benchmark"])
-async def get_reconciliation(
+def get_reconciliation(
     symbol: str = Query("BTCUSDT", description="Cặp coin cần đối soát"),
     start_time: Optional[str] = Query(None, description="Thời gian bắt đầu"),
     end_time: Optional[str] = Query(None, description="Thời gian kết thúc"),
@@ -300,7 +315,7 @@ async def get_reconciliation(
 
 
 @app.get("/api/system/alerts", tags=["System"])
-async def get_system_alerts(limit: int = Query(50, ge=1, le=200, description="Số lượng cảnh báo gần nhất")):
+def get_system_alerts(limit: int = Query(50, ge=1, le=200, description="Số lượng cảnh báo gần nhất")):
     """
     Truy vấn danh sách cảnh báo bất thường chủ động (Proactive Anomaly Alerts):
     - Volume Drift Anomaly (> 5%)
@@ -337,7 +352,7 @@ async def get_system_alerts(limit: int = Query(50, ge=1, le=200, description="S�
 
 
 @app.get("/api/dq/quarantine", tags=["Audit & Benchmark"])
-async def get_dq_quarantine(
+def get_dq_quarantine(
     limit: int = Query(200, ge=1, le=1000, description="Số bản ghi cách ly tối đa"),
     symbol: Optional[str] = Query(None, description="Lọc theo mã giao dịch (tùy chọn)"),
 ):

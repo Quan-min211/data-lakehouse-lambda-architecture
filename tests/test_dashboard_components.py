@@ -155,6 +155,17 @@ class TestUiBackendSync(unittest.TestCase):
         self.assertIsNone(manager.check_streaming_lag("BTCUSDT", 900.0))
         self.assertEqual(manager.check_streaming_lag("BTCUSDT", 901.0).severity, "WARNING")
         self.assertEqual(manager.check_streaming_lag("BTCUSDT", 1800.0).severity, "CRITICAL")
+        # refresh lien tuc khong spam: cung muc do trong thoi gian cooldown bi bo qua
+        self.assertIsNone(manager.check_streaming_lag("BTCUSDT", 1900.0))
+
+    def test_volume_drift_refresh_does_not_inflate_streak(self):
+        """Gọi lại /api/reconciliation trên cùng nến không được đẩy streak lên CRITICAL."""
+        from src.utils.alerting import AlertManager
+        manager = AlertManager()
+        self.assertEqual(manager.check_volume_drift("BTCUSDT", 10.0, "w1").severity, "WARNING")
+        for _ in range(3):
+            self.assertIsNone(manager.check_volume_drift("BTCUSDT", 10.0, "w1"))
+        self.assertEqual(manager.check_volume_drift("BTCUSDT", 10.0, "w2").metrics["streak"], 2)
 
     def test_quarantine_spike_alerts_once_per_batch_run(self):
         """Mỗi batch_run_id chỉ phát QUARANTINE_SPIKE một lần."""

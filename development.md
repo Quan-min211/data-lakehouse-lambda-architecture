@@ -149,7 +149,7 @@ pytest tests/ -v
 
 # Test riêng từng module
 pytest tests/test_batch_layer.py -v
-pytest tests/test_serving_layer.py -v
+pytest tests/test_query_merger.py -v
 ```
 
 ### 5.2 Smoke Test (Không cần full data)

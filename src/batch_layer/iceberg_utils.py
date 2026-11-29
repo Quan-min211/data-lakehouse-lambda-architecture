@@ -21,7 +21,6 @@ Sử dụng:
 
 import os
 import time
-import logging
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -129,6 +128,7 @@ def get_spark_session(app_name: str = "LambdaLakehouse-Batch") -> SparkSession:
         .appName(app_name)
         # Keep local Docker jobs bounded; all values remain overridable by env.
         .master(os.getenv("SPARK_MASTER_URL", "local[2]"))
+        .config("spark.sql.session.timeZone", "UTC")
 
         # ── Maven JARs tu dong tai khi khoi dong ──────────────────────────────
         # Iceberg Spark Runtime (Spark 3.5 / Scala 2.12) + Iceberg AWS Bundle (S3FileIO) + Hadoop AWS S3A
@@ -358,59 +358,6 @@ class IcebergTableManager:
 
         except Exception as e:
             logger.error(f"Lỗi ghi vào Bronze: {e}")
-            raise
-
-    # ── Read Operations ───────────────────────────────────────────────────────
-
-    def read_bronze(
-        self,
-        symbol: Optional[str] = None,
-        start_date: Optional[str] = None,
-        end_date: Optional[str] = None,
-        snapshot_id: Optional[int] = None,
-    ) -> DataFrame:
-        """
-        Đọc dữ liệu từ Bronze table với filter tùy chọn.
-
-        Hỗ trợ Time Travel (đọc theo snapshot_id cụ thể) cho audit và rollback.
-
-        Args:
-            symbol:      Lọc theo symbol (ví dụ: 'BTCUSDT'). None = tất cả.
-            start_date:  Lọc từ ngày (ISO date: '2026-01-01'). None = không giới hạn.
-            end_date:    Lọc đến ngày (ISO date: '2026-01-31'). None = không giới hạn.
-            snapshot_id: Đọc theo snapshot cụ thể (Time Travel). None = latest.
-
-        Returns:
-            DataFrame với dữ liệu Bronze đã được filter.
-        """
-        logger.info(f"Đọc Bronze: symbol={symbol}, from={start_date}, to={end_date}, "
-                    f"snapshot={snapshot_id}")
-        try:
-            if snapshot_id:
-                # Time Travel — đọc theo snapshot_id cụ thể
-                df = (
-                    self.spark.read
-                    .option("snapshot-id", str(snapshot_id))
-                    .format("iceberg")
-                    .load(BRONZE_FULL_NAME)
-                )
-            else:
-                df = self.spark.table(BRONZE_FULL_NAME)
-
-            # Áp dụng filters
-            if symbol:
-                df = df.filter(F.col("symbol") == symbol.upper())
-
-            if start_date:
-                df = df.filter(F.col("trade_time_ts") >= F.lit(start_date).cast(TimestampType()))
-
-            if end_date:
-                df = df.filter(F.col("trade_time_ts") <= F.lit(end_date).cast(TimestampType()))
-
-            return df
-
-        except Exception as e:
-            logger.error(f"Lỗi đọc Bronze: {e}")
             raise
 
     # ── Snapshot & Metadata ───────────────────────────────────────────────────

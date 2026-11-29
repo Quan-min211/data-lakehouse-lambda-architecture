@@ -67,25 +67,26 @@ def _resolve_host(env_var: str, default_host: str) -> str:
     return val
 
 
+# Gia tri mac dinh dung default_factory: os.getenv() duoc doc moi lan tao config
+# (get_*_config()), khong bi dong bang tai thoi diem import module.
 @dataclass
 class KafkaConfig:
     """Cau hinh ket noi Apache Kafka."""
-    bootstrap_servers: str = "localhost:9094" if os.name == "nt" and os.getenv("KAFKA_BOOTSTRAP_SERVERS") in [None, "kafka:9092"] else os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9094")
-    external_servers: str = os.getenv("KAFKA_EXTERNAL_SERVERS", "localhost:9094")
-    topic_raw: str = os.getenv("KAFKA_TOPIC_RAW", os.getenv("KAFKA_TOPIC_RAW_EVENTS", "crypto_trades_raw"))
-    topic_dlq: str = os.getenv("KAFKA_TOPIC_DLQ", "crypto_trades_dlq")
+    bootstrap_servers: str = field(default_factory=lambda: "localhost:9094" if os.name == "nt" and os.getenv("KAFKA_BOOTSTRAP_SERVERS") in [None, "kafka:9092"] else os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9094"))
+    topic_raw: str = field(default_factory=lambda: os.getenv("KAFKA_TOPIC_RAW", os.getenv("KAFKA_TOPIC_RAW_EVENTS", "crypto_trades_raw")))
+    topic_dlq: str = field(default_factory=lambda: os.getenv("KAFKA_TOPIC_DLQ", "crypto_trades_dlq"))
 
 
 @dataclass
 class BinanceConfig:
     """Cau hinh ket noi Binance API va WebSocket."""
-    rest_url: str = os.getenv("BINANCE_REST_URL", "https://api.binance.com")
-    ws_url: str = os.getenv("BINANCE_WS_URL", "wss://stream.binance.com:9443/stream")
-    top_n_coins: int = int(os.getenv("TOP_N_COINS", "10"))
-    default_symbols_str: str = os.getenv(
+    rest_url: str = field(default_factory=lambda: os.getenv("BINANCE_REST_URL", "https://api.binance.com"))
+    ws_url: str = field(default_factory=lambda: os.getenv("BINANCE_WS_URL", "wss://stream.binance.com:9443/stream"))
+    top_n_coins: int = field(default_factory=lambda: int(os.getenv("TOP_N_COINS", "10")))
+    default_symbols_str: str = field(default_factory=lambda: os.getenv(
         "DEFAULT_SYMBOLS",
         "BTCUSDT,ETHUSDT,SOLUSDT,BNBUSDT,XRPUSDT,DOGEUSDT,ADAUSDT,AVAXUSDT,LINKUSDT,DOTUSDT"
-    )
+    ))
 
     @property
     def symbol_list(self) -> List[str]:
@@ -94,22 +95,13 @@ class BinanceConfig:
 
 
 @dataclass
-class MinIOConfig:
-    """Cau hinh ket noi MinIO Object Storage (S3 Lakehouse)."""
-    endpoint: str = "http://localhost:9000" if os.name == "nt" and "minio:9000" in os.getenv("MINIO_ENDPOINT", "") else os.getenv("MINIO_ENDPOINT", "http://localhost:9000")
-    access_key: str = os.getenv("MINIO_ROOT_USER", "minioadmin")
-    secret_key: str = os.getenv("MINIO_ROOT_PASSWORD", "minioadmin")
-    bucket_name: str = os.getenv("MINIO_BUCKET_NAME", "lakehouse-bronze")
-
-
-@dataclass
 class ClickHouseConfig:
     """Cau hinh ket noi ClickHouse OLAP Database."""
-    host: str = _resolve_host("CLICKHOUSE_HOST", "localhost")
-    port: int = int(os.getenv("CLICKHOUSE_PORT", "8123"))
-    user: str = os.getenv("CLICKHOUSE_USER", "default")
-    password: str = os.getenv("CLICKHOUSE_PASSWORD", "")
-    database: str = os.getenv("CLICKHOUSE_DATABASE", os.getenv("CLICKHOUSE_DB", "lakehouse"))
+    host: str = field(default_factory=lambda: _resolve_host("CLICKHOUSE_HOST", "localhost"))
+    port: int = field(default_factory=lambda: int(os.getenv("CLICKHOUSE_PORT", "8123")))
+    user: str = field(default_factory=lambda: os.getenv("CLICKHOUSE_USER", "default"))
+    password: str = field(default_factory=lambda: os.getenv("CLICKHOUSE_PASSWORD", ""))
+    database: str = field(default_factory=lambda: os.getenv("CLICKHOUSE_DATABASE", os.getenv("CLICKHOUSE_DB", "lakehouse")))
 
 
 @dataclass
@@ -118,11 +110,11 @@ class RedisConfig:
 
     Thu tu uu tien: bien moi truong > configs/redis/redis.yaml > gia tri mac dinh.
     """
-    host: str = _resolve_host("REDIS_HOST", "localhost")
-    port: int = int(os.getenv("REDIS_PORT", "6379"))
-    password: str = os.getenv("REDIS_PASSWORD", "")
-    ttl_seconds: int = int(os.getenv("REDIS_TTL_SECONDS", str(_REDIS_YAML.get("ttl_seconds", 3600))))
-    key_prefix: str = os.getenv("REDIS_KEY_PREFIX", str(_REDIS_YAML.get("key_prefix", "speed:candle"))).rstrip(":")
+    host: str = field(default_factory=lambda: _resolve_host("REDIS_HOST", "localhost"))
+    port: int = field(default_factory=lambda: int(os.getenv("REDIS_PORT", "6379")))
+    password: str = field(default_factory=lambda: os.getenv("REDIS_PASSWORD", ""))
+    ttl_seconds: int = field(default_factory=lambda: int(os.getenv("REDIS_TTL_SECONDS", str(_REDIS_YAML.get("ttl_seconds", 3600)))))
+    key_prefix: str = field(default_factory=lambda: os.getenv("REDIS_KEY_PREFIX", str(_REDIS_YAML.get("key_prefix", "speed:candle"))).rstrip(":"))
 
 
 @dataclass
@@ -130,10 +122,9 @@ class AppConfig:
     """Tong hop cau hinh toan bo he thong."""
     kafka: KafkaConfig = field(default_factory=KafkaConfig)
     binance: BinanceConfig = field(default_factory=BinanceConfig)
-    minio: MinIOConfig = field(default_factory=MinIOConfig)
     clickhouse: ClickHouseConfig = field(default_factory=ClickHouseConfig)
     redis: RedisConfig = field(default_factory=RedisConfig)
-    log_level: str = os.getenv("LOG_LEVEL", "INFO")
+    log_level: str = field(default_factory=lambda: os.getenv("LOG_LEVEL", "INFO"))
 
 
 config = AppConfig()
@@ -145,14 +136,6 @@ def get_kafka_config() -> KafkaConfig:
 
 def get_clickhouse_config() -> ClickHouseConfig:
     return ClickHouseConfig()
-
-
-def get_binance_config() -> BinanceConfig:
-    return BinanceConfig()
-
-
-def get_minio_config() -> MinIOConfig:
-    return MinIOConfig()
 
 
 def get_redis_config() -> RedisConfig:

@@ -3,11 +3,9 @@ test_data_quality.py
 ====================
 Unit tests cho Data Quality Module:
   1. dq_checks.py   - Normalization, Validation, Clean & Deduplication
-  2. quarantine.py  - Quarantine Record wrapping, formatting, error summary
-  3. dq_metrics.py  - Basic metrics, Fault injection evaluation (Precision/Recall/F1), CSV logging
+  2. dq_metrics.py  - Basic metrics, Fault injection evaluation (Precision/Recall/F1), CSV logging
 """
 
-import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -17,10 +15,6 @@ from src.data_quality.dq_checks import (
     clean_and_deduplicate,
     normalize_trade_record,
     validate_trade_record,
-)
-from src.data_quality.quarantine import (
-    QuarantineManager,
-    QuarantineRecord,
 )
 from src.data_quality.dq_metrics import (
     DQMetricsCollector,
@@ -116,41 +110,6 @@ class TestDQChecks(unittest.TestCase):
         self.assertEqual(rejected[0]["dq_error"], "price_not_finite")
 
 
-class TestQuarantineManager(unittest.TestCase):
-    """Kiem tra QuarantineManager trong quarantine.py."""
-
-    def test_wrap_record(self):
-        raw = {"trade_id": 999, "symbol": "BTCUSDT", "price": -1.0}
-        qr = QuarantineManager.wrap_record(raw, dq_error="price_non_positive", batch_run_id="run_01")
-        self.assertEqual(qr.trade_id, "999")
-        self.assertEqual(qr.symbol, "BTCUSDT")
-        self.assertEqual(qr.dq_error, "price_non_positive")
-        self.assertEqual(qr.batch_run_id, "run_01")
-
-    def test_format_for_clickhouse(self):
-        qm = QuarantineManager()
-        rejected = [
-            {"trade_id": 1, "symbol": "BTCUSDT", "price": -1.0, "quantity": 1.0, "trade_time": 1000, "dq_error": "price_non_positive"},
-            {"trade_id": 2, "symbol": "ETHUSDT", "price": 3000.0, "quantity": -0.5, "trade_time": 1000, "dq_error": "quantity_non_positive"},
-        ]
-        rows = qm.format_for_clickhouse(rejected, batch_run_id="batch_123")
-        self.assertEqual(len(rows), 2)
-        self.assertEqual(rows[0][0], "batch_123")
-        self.assertEqual(rows[0][1], "1")
-        self.assertEqual(rows[0][6], "price_non_positive")
-
-    def test_get_error_summary(self):
-        rejected = [
-            {"symbol": "BTCUSDT", "dq_error": "price_non_positive"},
-            {"symbol": "BTCUSDT", "dq_error": "price_non_positive"},
-            {"symbol": "ETHUSDT", "dq_error": "quantity_non_positive"},
-        ]
-        summary = QuarantineManager.get_error_summary(rejected)
-        self.assertEqual(summary["total_quarantined"], 3)
-        self.assertEqual(summary["by_error"]["price_non_positive"], 2)
-        self.assertEqual(summary["by_symbol"]["BTCUSDT"], 2)
-
-
 class TestDQMetricsCollector(unittest.TestCase):
     """Kiem tra DQMetricsCollector trong dq_metrics.py."""
 
@@ -184,6 +143,19 @@ class TestDQMetricsCollector(unittest.TestCase):
         self.assertEqual(summary.recall, 1.0)  # 5/5 = 100% recall
         self.assertEqual(summary.precision, round(5 / 6, 4))  # 5/(5+1) = 83.33%
         self.assertGreater(summary.f1_score, 0.9)
+
+    def test_value_preserving_faults_are_not_false_negatives(self):
+        clean = [
+            {"trade_id": 1, "is_injected": True, "fault_type": "late_data"},
+            {"trade_id": 2, "is_injected": True, "fault_type": "out_of_order"},
+            {"trade_id": 3, "is_injected": True, "fault_type": "schema_invalid"},
+        ]
+        rejected = [{"trade_id": 4, "is_injected": True, "fault_type": "schema_invalid"}]
+        summary = DQMetricsCollector.evaluate_fault_injection(clean, rejected, duplicates_removed=1)
+        self.assertEqual(summary.injected_leaked, 1)  # chi schema_invalid lot qua
+        self.assertEqual(summary.recall, 0.5)
+        self.assertEqual(summary.duplicates_removed, 1)
+        self.assertEqual(summary.duplicate_rate, 20.0)
 
     def test_log_to_csv_and_markdown(self):
         summary = DQMetricsSummary(
