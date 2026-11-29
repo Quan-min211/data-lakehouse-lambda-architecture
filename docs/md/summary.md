@@ -1,6 +1,8 @@
 # Báo cáo tổng kết hiện trạng hệ thống Lambda Lakehouse
 
 Ngày rà soát và demo thực tế gần nhất: 2026-10-23
+
+> **Lưu ý (2026-11-29):** Đây là bản chụp hiện trạng ngày 2026-10-23. Số liệu benchmark và số test bên dưới thuộc các đợt đo trước đợt chính thức 2026-11-11 và không còn dùng để kết luận. Số liệu chính thức nằm ở Chương 4 của tiểu luận và `docs/md/s/huong_dan_bao_ve_va_tai_lap.md`. Đặc biệt, Benchmark 2 dùng khung nhìn tốc độ mô phỏng bằng nhiễu (`force_seed`), nên MAPE 0,0937% là tham số nhiễu chứ không phải sai số thật của Spark Streaming.
 Phạm vi rà soát: toàn bộ repository tại `C:\HCMUTE\nam4ki1\tlcn`, gồm hạ tầng Docker Compose, ingestion, batch layer, speed layer, serving layer, data quality, benchmark, Dagster, dashboard và tài liệu.
 
 ## 0. Cập nhật sau khi triển khai

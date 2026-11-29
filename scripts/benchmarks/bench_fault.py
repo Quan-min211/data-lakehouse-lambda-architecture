@@ -1,7 +1,7 @@
 """
 bench_fault.py
 ==============
-Benchmark 3: Data Quality Gate & Fault Handling Evaluation.
+Benchmark 4: Data Quality Gate & Fault Handling Evaluation.
 Evaluates the efficacy of the Data Quality Gate and Quarantine Table
 when subjected to controlled fault injection:
   - Confusion Matrix: True Positive (TP), False Positive (FP), False Negative (FN), True Negative (TN)

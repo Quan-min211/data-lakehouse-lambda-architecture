@@ -2,7 +2,9 @@
 
 > **Dự án:** Data Lakehouse Lambda Architecture for Cryptocurrency Streaming  
 > **Phạm vi báo cáo:** Từ thời điểm pull mã nguồn mới nhất từ GitHub đến khi hoàn tất kiểm toán, sửa lỗi và push commit lên GitHub.  
-> **Thời gian:** 17/10/2026  
+> **Thời gian:** 17/10/2026
+>
+> **Lưu ý (2026-11-29):** Đây là bản chụp ngày 17/10/2026; số test và số liệu bên dưới đã cũ. Hiện tại: 97 unit test (7 nhóm, `python scripts/run_tests.py`) và 18 integration test đều đạt. Mã đợt `bm_fault_20261027_072049` trích ở Mục 3.3 không có trong `results/logs/bench_fault_*.csv` (các đợt có ghi là `bm_fault_20261027_072857`, `bm_fault_20261027_073031`, `bm_fault_20261111_181102`, `bm_fault_20261111_185324`). Số liệu chính thức của Benchmark 4 là đợt `bm_fault_20261111_185324` trong Chương 4 của tiểu luận (16.018 bản ghi, TP 874, FP 0, FN 0, Accuracy 0,9365 vì mẫu số gồm cả bản trùng đã khử). Báo cáo này cũng chưa nêu rằng Benchmark 2 dùng khung nhìn tốc độ mô phỏng bằng nhiễu Gaussian, nên MAPE đo được là tham số nhiễu.  
 > **Nhánh thực hiện:** `feature/dashboard-benchmarks`  
 > **Commit Hash:** `c4ea6f2` — `feat(reconciliation): add audit metrics, streaming guardrails, and chaos smoke tests`
 
@@ -147,7 +149,7 @@ Tổng cộng: 116 bản ghi số liệu đối soát chính thức.
 ================================================================================
   BENCHMARK 3/4: DATA QUALITY GATE & FAULT HANDLING REPORT
 ================================================================================
-• Run ID: bm_fault_20261027_072049 | Total Runs: 3 | Processed: 9,000 records
+• Run ID: bm_fault_20261027_072049 [không có trong CSV, xem lưu ý đầu báo cáo] | Total Runs: 3 | Processed: 9,000 records
 • Throughput: 430,704 rec/sec | Median Latency: 7.1 ms
 
 | Metric | Value | Description |

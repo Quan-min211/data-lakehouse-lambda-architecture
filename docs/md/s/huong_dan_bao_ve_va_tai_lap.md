@@ -58,10 +58,12 @@ python scripts/e2e_full_pipeline.py --top-n 1 --klines-limit 100 --aggtrades-lim
 | Mục | Kết quả thực tế |
 |---|---|
 | E2E mới nhất | PASS trong 31,03 s; Batch +1.440, Speed +20, Redis hit, watermark tăng 07:20 -> 07:38 UTC |
-| RQ1 latency | 3 lượt x 5 mẫu/strategy/query; median P50 xấp xỉ 49,3-50,7 ms trên host local |
-| RQ2 correctness | 3 lượt identical; 60/60 candle, coverage 100%, MAE 77,576542, MAPE 0,0937%, RMSE 97,388508 |
-| RQ3 compaction | 3 lượt real; speedup 1,89x / 2,10x / 2,17x; median 2,10x, median file count 20 -> 11 |
-| Unit + integration tests | 67/67 pass: Dagster 5, Dashboard 5, DQ/Ingestion 18, Serving/Speed 21, Docker integration 18 |
+| RQ1 latency | Đợt chính thức 2026-11-11, 30 lần/ô, BTCUSDT: P50 tổng thể batch_only 60,12 ms, speed_only 58,94 ms, lambda 62,84 ms; Query Merger chậm hơn batch 2,72 ms, trong phạm vi nhiễu. Q3 rơi vào Trường hợp 2 (W = hiện tại − 24 giờ), chưa đo Trường hợp 3 |
+| RQ2 correctness | Đợt 2026-11-11: BTCUSDT 57 cửa sổ, MAPE 0,0937%; ETHUSDT 55 cửa sổ, MAPE 0,1020%. Khung nhìn tốc độ được mô phỏng bằng nhiễu Gaussian (`force_seed`), nên MAPE chính là tham số nhiễu (kỳ vọng 0,0971%), chưa phải sai số thật của Spark Streaming |
+| RQ3 compaction | Đợt real 2026-11-11: 118 -> 10 tệp (-91,5%) trong 17,54 s; median nóng 1.821,8 -> 1.206,4 ms, tức 1,51x (dưới mục tiêu 2,0x); tỷ số trung bình 1,81x bị lần đọc lạnh 8,74 s thổi phồng |
+| Unit + integration tests | 2026-11-29: 97/97 unit test (7 nhóm, `python scripts/run_tests.py`) và 18/18 integration test trên Docker |
+
+Các số cũ trong lịch sử dự án (P50 49,3-50,7 ms; 60/60 candle; median 2,10x với 20 -> 11 tệp; 67/67 test) thuộc các đợt đo trước 2026-11-11 và đã được thay bằng số liệu ở bảng trên, khớp Chương 4 của tiểu luận.
 
 Raw data nằm tại `results/logs/`; biểu đồ nằm tại `results/plots/`. Benchmark 3 chỉ công bố các row `mode=real`, không dùng simulation để rút kết luận.
 

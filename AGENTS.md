@@ -114,7 +114,7 @@ This repository contains the implementation, infrastructure configs, benchmark s
     ```
 
 ### Benchmark Execution
-*   **Run all 3 benchmarks:**
+*   **Run all 4 benchmarks (latency, reprocess, compaction, fault):**
     ```bash
     python scripts/benchmarks/run_all_benchmarks.py
     ```

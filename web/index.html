@@ -352,17 +352,17 @@
                         <div class="lh-cell">
                             <div class="lh-cell-label">Độ trễ truy vấn trung vị (P50)</div>
                             <div class="lh-cell-value lh-num" style="color:var(--hybrid-blue);">62.84 ms</div>
-                            <div class="lh-cell-note">Chênh lệch ~2.7 ms so với truy vấn đơn lẻ</div>
+                            <div class="lh-cell-note">Chậm hơn truy vấn batch_agg 2.72 ms (trong nhiễu đo); chưa đo Trường hợp 3</div>
                         </div>
                         <div class="lh-cell">
-                            <div class="lh-cell-label">Sai số sau tái xử lý</div>
-                            <div class="lh-cell-value lh-num" style="color:var(--up-green);">0.000%</div>
-                            <div class="lh-cell-note">Khớp 112/112 cửa sổ đối soát (100%)</div>
+                            <div class="lh-cell-label">MAPE khung nhìn tốc độ mô phỏng</div>
+                            <div class="lh-cell-value lh-num" style="color:var(--provisional-amber);">0.09 – 0.10%</div>
+                            <div class="lh-cell-note">Bằng tham số nhiễu; chưa đo sai số thật của Spark Streaming</div>
                         </div>
                         <div class="lh-cell">
                             <div class="lh-cell-label">Tăng tốc đọc sau gộp tệp</div>
                             <div class="lh-cell-value lh-num" style="color:var(--up-green);">1.51×</div>
-                            <div class="lh-cell-note">Giảm 91.5% số tệp nhỏ (118 → 10 tệp)</div>
+                            <div class="lh-cell-note">Bộ đệm nóng; mục tiêu 2.0× chưa đạt · Giảm 91.5% số tệp (118 → 10)</div>
                         </div>
                         <div class="lh-cell">
                             <div class="lh-cell-label">Chốt chặn chất lượng dữ liệu</div>
@@ -372,7 +372,7 @@
                     </div>
 
                     <div class="lh-card p-4">
-                        <h4 class="text-[14px] font-bold text-slate-900 mb-1">Kiểm thử Sức chịu đựng Sự cố (4 Kịch bản thực tế)</h4>
+                        <h4 class="text-[14px] font-bold text-slate-900 mb-1">Kiểm thử Sức chịu đựng Sự cố (4 kịch bản, tầng tốc độ mô phỏng)</h4>
                         <p class="text-[12px] text-slate-500 mb-3">Đánh giá khả năng tự phục hồi dữ liệu khi xảy ra mất gói tin, trễ mạng, lặp bản ghi và đột biến lưu lượng.</p>
                         <div class="lh-table-wrap">
                             <table class="lh-table">
@@ -434,7 +434,7 @@
                                     <th class="text-right">Độ bao phủ</th>
                                     <th class="text-right">Sai số tuyệt đối TB (MAE)</th>
                                     <th class="text-right">Tỷ lệ lệch TB (MAPE)</th>
-                                    <th class="text-right">Sai số sau chốt sổ</th>
+                                    <th class="text-right">Khung nhìn tốc độ</th>
                                 </tr>
                             </thead>
                             <tbody id="bm2-table-body"></tbody>
@@ -463,7 +463,7 @@
                         <div class="lh-cell">
                             <div class="lh-cell-label">Độ dao động (Độ lệch chuẩn)</div>
                             <div class="lh-cell-value lh-num" style="color:var(--up-green);">1,553.1 → 55.5 ms</div>
-                            <div class="lh-cell-note">Ổn định hơn 28 lần</div>
+                            <div class="lh-cell-note">Phần lớn do lần đọc lạnh đầu tiên; bỏ lần này: 244 → 57 ms</div>
                         </div>
                     </div>
                     <div class="lh-card p-4">

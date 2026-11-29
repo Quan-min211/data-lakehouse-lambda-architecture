@@ -68,7 +68,7 @@ The data is crypto trade events (Binance aggTrades, mostly BTCUSDT plus other to
 
 ## Gotchas
 
-- Parts of README.md and development.md are stale. They mention files that don't exist, such as `batch_loader.py`, `config_loader.py`, and `tests/test_serving_layer.py` (serving tests are in `tests/test_query_merger.py`). `spark_batch_jobs.py` still accepts `--mode sample`, but nothing reads `args.mode`, so the flag does nothing. Use `--input` instead. Trust the code over those docs.
+- README.md and development.md were synced with the code on 2026-11-29, but other docs under `docs/` are dated snapshots. `spark_batch_jobs.py` still accepts `--mode sample`, but nothing reads `args.mode`, so the flag does nothing. Use `--input` instead. Trust the code over the docs.
 - `report_materials/` holds copies of docs collected by `scripts/aggregate_report_materials.py`. Edit the originals, not the copies.
 - `thesis_workspace/` contains the thesis writing (outline, specs, drafts), not code.
 - `datasets/mock/` and `results/logs/*.csv` are gitignored generated output.

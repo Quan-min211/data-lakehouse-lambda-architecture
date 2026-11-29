@@ -51,7 +51,7 @@ def _separator(title: str) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Chay toan bo 3 benchmark")
+    parser = argparse.ArgumentParser(description="Chay toan bo 4 benchmark")
     parser.add_argument(
         "--runs", type=int, default=30,
         help="So lan lap lai cho Benchmark 1 va 3. Mac dinh: 30",

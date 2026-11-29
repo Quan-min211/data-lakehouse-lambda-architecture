@@ -2,7 +2,8 @@
  * benchmarks.js
  * =============
  * Bộ dữ liệu thực nghiệm chính thức (Run 2026-11-11 & Chaos Audit 2026-11-08)
- * Đồng bộ 100% với Chương 4 Khóa luận & results/logs/*.csv.
+ * Đồng bộ với Chương 4 Khóa luận & results/logs/*.csv (đối chiếu lại ngày 2026-11-29).
+ * Chuỗi series_* của BM3 là đúng 20 số đo thật trong bench_compaction.csv (mode=real).
  * Được phục vụ tĩnh trên Vercel để tra cứu tức thì ngay cả khi máy chủ ở nhà đang ngủ đông.
  */
 
@@ -11,7 +12,7 @@ window.OFFICIAL_BENCHMARKS = {
         officialRunDate: "2026-11-11 UTC",
         chaosRunDate: "2026-11-08 UTC",
         datasetTrades: "1,275,230 giao dịch",
-        unitTests: "89/89 đạt (7 nhóm kiểm thử)"
+        unitTests: "97/97 kiểm thử đơn vị (7 nhóm) và 18/18 kiểm thử tích hợp đạt (2026-11-29)"
     },
 
     // Benchmark 1: Query Latency (RQ1 — results/logs/bench_latency.csv, 2026-11-11, BTCUSDT, 30 runs/cell)
@@ -34,8 +35,8 @@ window.OFFICIAL_BENCHMARKS = {
                 lambda:     { p50: 59.44, p95: 99.79, p99: 135.07, mean: 59.76 }
             },
             {
-                query: "Truy vấn kết hợp (30 phút)",
-                range: "30 phút gần nhất (cắt qua mốc chốt sổ)",
+                query: "Truy vấn 30 phút (Q3)",
+                range: "30 phút gần nhất — với W = hiện tại − 24 giờ, thực tế rơi vào Trường hợp 2",
                 rows: 30,
                 batch_only: { p50: 60.28, p95: 79.51, p99: 96.30,  mean: 56.64 },
                 speed_only: { p50: 58.73, p95: 96.21, p99: 109.58, mean: 62.91 },
@@ -47,7 +48,7 @@ window.OFFICIAL_BENCHMARKS = {
             speed_only: { p50: 58.94, p95: 96.70,  p99: 112.18, mean: 61.56 },
             lambda:     { p50: 62.84, p95: 114.71, p99: 131.32, mean: 64.98 }
         },
-        insight: "Độ trễ trung vị P50 khi hợp nhất hai luồng dữ liệu (62.84 ms) chỉ chênh ~2.7 ms so với truy vấn một luồng đơn lẻ (58.94 – 60.12 ms), đổi lại bảo đảm ghép nối liền mạch theo mốc chốt sổ mà không bị trùng lặp."
+        insight: "Query Merger (P50 62.84 ms) chậm hơn truy vấn trực tiếp batch_agg 2.72 ms, nằm trong phạm vi nhiễu giữa các đợt đo, nên kết quả không cho thấy Lambda giảm độ trễ. Cả ba truy vấn đều nằm hoàn toàn trước hoặc sau mốc W, nên chi phí của Trường hợp 3 (cắt qua mốc chốt sổ) chưa được đo; lợi ích thật của Lambda là độ tươi dữ liệu, cũng chưa được đo."
     },
 
     // Benchmark 2: Reprocessing Correctness (RQ2 — results/logs/bench_reprocess_summary.csv, 2026-11-11)
@@ -60,8 +61,7 @@ window.OFFICIAL_BENCHMARKS = {
                 coverage_pct: 100.0,
                 mae: 61.2726,
                 mape_pct: 0.0937,
-                rmse: 77.1853,
-                post_batch_error: 0.0
+                rmse: 77.1853
             },
             {
                 symbol: "ETHUSDT",
@@ -70,11 +70,11 @@ window.OFFICIAL_BENCHMARKS = {
                 coverage_pct: 100.0,
                 mae: 3.2056,
                 mape_pct: 0.1020,
-                rmse: 3.9567,
-                post_batch_error: 0.0
+                rmse: 3.9567
             }
         ],
-        insight: "Toàn bộ 112/112 cửa sổ nến 1 phút đạt độ bao phủ đối soát 100%. Sau khi luồng Lô hoàn tất tái xử lý và nâng mốc chốt sổ, mọi sai lệch tạm thời đều được thay thế hoàn toàn về 0.000%."
+        speed_view_source: "Mô phỏng: seed_speed_view.py nhân VWAP của batch_agg với nhiễu Gaussian N(0.0002; 0.0012²)",
+        insight: "Khung nhìn tốc độ trong thực nghiệm này được mô phỏng bằng nhiễu Gaussian, nên MAPE 0.0937% (BTCUSDT) và 0.1020% (ETHUSDT) chính là tham số nhiễu (kỳ vọng lý thuyết 0.0971%). Thực nghiệm kiểm chứng đường đo sai số, chưa đo sai số thật của Spark Streaming. Khoảng một giờ chỉ có 57 và 55 phút có nến ở tầng lô; độ bao phủ 100% được tính trên các phút đó."
     },
 
     // Benchmark 3: Iceberg Small-File Compaction (RQ3 — results/logs/bench_compaction.csv, mode=real, 20 runs)
@@ -96,18 +96,18 @@ window.OFFICIAL_BENCHMARKS = {
         stddev_after_ms: 55.48,
         compaction_duration_s: 17.54,
         series_before: [
-            8740.48, 2116.82, 2028.14, 1985.40, 1912.66,
-            1889.31, 1854.12, 1835.77, 1821.84, 1810.45,
-            1798.20, 1842.19, 1865.03, 1804.88, 1779.64,
-            1815.92, 1830.11, 1791.50, 1962.40, 1914.38
+            8740.52, 2207.09, 1845.22, 1810.28, 1802.75,
+            1783.82, 1984.93, 1640.13, 1786.35, 1924.48,
+            1833.89, 1709.24, 2725.14, 1916.76, 1859.13,
+            1668.22, 1821.84, 1790.66, 1914.96, 1633.86
         ],
         series_after: [
-            1245.12, 1318.44, 1290.15, 1254.80, 1212.33,
-            1195.60, 1206.37, 1218.90, 1188.45, 1201.72,
-            1362.10, 1240.55, 1192.08, 1209.64, 1224.18,
-            1208.87, 1198.46, 1182.38, 1177.93, 1200.95
+            1245.08, 1286.16, 1346.70, 1253.77, 1217.30,
+            1331.84, 1199.24, 1177.11, 1206.37, 1237.82,
+            1192.31, 1155.36, 1163.02, 1316.89, 1224.18,
+            1208.86, 1198.46, 1182.38, 1177.93, 1200.94
         ],
-        insight: "Tối ưu hóa lưu trữ giúp gộp 118 tệp dữ liệu nhỏ xuống còn 10 tệp (-91.5%) chỉ trong 17.54 giây, tăng tốc độ truy vấn lên 1.51 lần và giảm độ dao động thời gian phản hồi tới 28 lần."
+        insight: "Gộp tệp giảm 118 tệp nhỏ xuống 10 tệp (-91.5%) trong 17.54 giây và tăng tốc đọc 1.51 lần khi bộ đệm đã nóng, thấp hơn mục tiêu 2.0 lần đặt ra ban đầu. Lần đọc đầu của pha trước (8.74 s) là đọc lạnh: nó kéo tỷ số trung bình lên 1.81 lần và chiếm phần lớn mức giảm độ dao động 28 lần; bỏ lần này, độ lệch chuẩn giảm từ 244 ms xuống 57 ms. Bảng thực nghiệm nhỏ (khoảng 106 MB) và chỉ đo một kiểu truy vấn."
     },
 
     // Benchmark 4: Data Quality Gate (bm_fault_20261111_185324)
@@ -128,6 +128,7 @@ window.OFFICIAL_BENCHMARKS = {
     },
 
     // Chaos Smoke Test Protocol (4 Scenarios — 2026-11-08T13:45:47 UTC)
+    // Tang toc do duoc mo phong bang quy tac trong bo nho; chi duong xu ly lo la that.
     chaos_tests: [
         {
             code: "Kịch bản 1",

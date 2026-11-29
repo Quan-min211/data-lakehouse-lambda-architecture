@@ -997,7 +997,7 @@ function renderBenchmarkTab() {
                 <td class="text-right"><span class="lh-badge badge-green">${r.coverage_pct.toFixed(1)}%</span></td>
                 <td class="text-right">${r.mae.toFixed(4)} USDT</td>
                 <td class="text-right">${r.mape_pct.toFixed(4)}%</td>
-                <td class="text-right font-bold text-emerald-600">0.000%</td>
+                <td class="text-right"><span class="lh-badge badge-amber">Mô phỏng</span></td>
             </tr>`
         )
         .join("");
@@ -1054,17 +1054,10 @@ function renderBenchmarkTab() {
             [
                 {
                     type: "bar",
-                    name: "Tỷ lệ lệch tạm thời trước chốt sổ (MAPE %)",
+                    name: "MAPE VWAP của khung nhìn tốc độ mô phỏng (%)",
                     x: runs.map((r) => r.symbol),
                     y: runs.map((r) => r.mape_pct),
                     marker: { color: "#F59E0B" }
-                },
-                {
-                    type: "bar",
-                    name: "Sai số sau khi tái xử lý & nâng mốc W (%)",
-                    x: runs.map((r) => r.symbol),
-                    y: runs.map((r) => r.post_batch_error),
-                    marker: { color: "#0ECB81" }
                 }
             ],
             { ...basePlotLayout, barmode: "group", yaxis: { ...basePlotLayout.yaxis, title: "Tỷ lệ sai lệch (%)" } },
