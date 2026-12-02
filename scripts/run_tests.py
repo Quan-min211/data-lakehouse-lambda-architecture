@@ -47,6 +47,7 @@ SUITES = [
     ("Query Merger: 3-Case Lambda Logic", "tests.test_query_merger"),
     ("Dagster Pipeline Assets", "tests.test_dagster_pipeline"),
     ("Dashboard Components", "tests.test_dashboard_components"),
+    ("Hourly Monitor & Runtime Endpoint Registry", "tests.test_hourly_monitor"),
 ]
 
 

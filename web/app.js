@@ -52,11 +52,17 @@ const STATE = {
     minutes: 60,
     queryWindowMode: "hybrid", // 'hybrid' | 'history' | 'realtime'
     apiBaseUrl: getInitialApiUrl(),
+    autoRoute: localStorage.getItem("lh_auto_route") !== "false",
+    resolvedRouteSource: "auto", // 'docker_local' | 'docker_tunnel' | 'render_cloud' | 'manual'
+    lastRouteDiscoveryMs: 0,
     autoRefresh: true,
     refreshSeconds: 10,
     refreshTimer: null,
     activeTab: "recon",
-    activeBenchSubtab: "overview",
+    activeBenchSubtab: "hourly",
+    monitorHours: 48,
+    monitorRuns: [],
+    isRunningMonitor: false,
     isLive: false,
     isWaking: false,
     serverMode: "hibernating",
@@ -406,11 +412,67 @@ function normalizeMarketPayload(raw) {
     };
 }
 
-async function refreshDashboardData() {
-    const base = STATE.apiBaseUrl.replace(/\/+$/, "");
-    const isRenderUrl = base.includes(".onrender.com");
+async function resolveActiveBackendUrl() {
+    if (!STATE.autoRoute) {
+        STATE.resolvedRouteSource = "manual";
+        return STATE.apiBaseUrl.replace(/\/+$/, "");
+    }
 
-    // Khi mới mở trang lần đầu, hiển thị dữ liệu nền ngay lập tức trong lúc đánh thức Render Cloud (nếu đang ngủ)
+    const nowMs = Date.now();
+    if (STATE.isLive && (nowMs - STATE.lastRouteDiscoveryMs) < 30000) {
+        return STATE.apiBaseUrl.replace(/\/+$/, "");
+    }
+
+    // 1. Nếu mở web trên chính máy tính cá nhân, thử nối thẳng Docker localhost:8000 trước
+    const host = window.location.hostname;
+    if (host === "localhost" || host === "127.0.0.1") {
+        try {
+            const localHealth = await fetchJsonWithTimeout("http://localhost:8000/health", 1500);
+            if (localHealth && localHealth.status === "healthy") {
+                STATE.apiBaseUrl = "http://localhost:8000";
+                STATE.resolvedRouteSource = "docker_local";
+                STATE.lastRouteDiscoveryMs = nowMs;
+                const inp = document.getElementById("api-url-input");
+                if (inp) inp.value = STATE.apiBaseUrl;
+                return STATE.apiBaseUrl;
+            }
+        } catch (_) {}
+    }
+
+    // 2. Hỏi Render xem cụm Docker ở nhà có đang đăng ký đường hầm Cloudflare không
+    try {
+        const epTimeout = !STATE.isLive ? 45000 : 4500;
+        const runtimeInfo = await fetchJsonWithTimeout(`${DEFAULT_RENDER_API_URL}/api/runtime/endpoint`, epTimeout);
+        const dockerUrl = runtimeInfo?.docker?.url ? String(runtimeInfo.docker.url).replace(/\/+$/, "") : "";
+        if (dockerUrl) {
+            try {
+                const tunnelHealth = await fetchJsonWithTimeout(`${dockerUrl}/health`, 3500);
+                if (tunnelHealth && tunnelHealth.status === "healthy") {
+                    STATE.apiBaseUrl = dockerUrl;
+                    STATE.resolvedRouteSource = "docker_tunnel";
+                    STATE.lastRouteDiscoveryMs = nowMs;
+                    const inp = document.getElementById("api-url-input");
+                    if (inp) inp.value = STATE.apiBaseUrl;
+                    return STATE.apiBaseUrl;
+                }
+            } catch (_) {
+                // Đường hầm vừa tắt, chuyển mượt về Render
+            }
+        }
+        // Render đang thức nhưng không có đường hầm Docker -> dùng Render
+        STATE.apiBaseUrl = DEFAULT_RENDER_API_URL;
+        STATE.resolvedRouteSource = "render_cloud";
+        STATE.lastRouteDiscoveryMs = nowMs;
+        const inp = document.getElementById("api-url-input");
+        if (inp) inp.value = STATE.apiBaseUrl;
+        return STATE.apiBaseUrl;
+    } catch (_) {
+        return STATE.apiBaseUrl.replace(/\/+$/, "");
+    }
+}
+
+async function refreshDashboardData() {
+    // Khi mới mở trang lần đầu, hiển thị dữ liệu nền ngay lập tức trong lúc đánh thức Cloud
     if (!STATE.marketPayload) {
         const demoInit = buildDemoDataset(STATE.symbol, STATE.minutes, STATE.queryWindowMode);
         STATE.marketPayload = demoInit.marketPayload;
@@ -419,16 +481,17 @@ async function refreshDashboardData() {
         STATE.systemStatus = demoInit.systemStatus;
         STATE.latestSpeed = demoInit.latestSpeed;
         STATE.alerts = demoInit.alerts;
-        if (isRenderUrl) {
-            STATE.isWaking = true;
-        }
+        STATE.isWaking = true;
         renderAll();
     }
+
+    const base = await resolveActiveBackendUrl();
+    const isRenderUrl = base.includes(".onrender.com");
 
     let liveOk = false;
     let healthPayload = null;
     try {
-        healthPayload = await fetchJsonWithTimeout(`${base}/health`, isRenderUrl && !STATE.isLive ? 45000 : 3500);
+        healthPayload = await fetchJsonWithTimeout(`${base}/health`, isRenderUrl && !STATE.isLive ? 45000 : 4000);
         if (healthPayload) liveOk = true;
     } catch (_) {
         liveOk = false;
@@ -458,18 +521,19 @@ async function refreshDashboardData() {
             }
 
             const qs = `symbol=${encodeURIComponent(STATE.symbol)}&start_time=${encodeURIComponent(startIso)}&end_time=${encodeURIComponent(endIso)}`;
-            const [rawMarket, recon, dq, speed, alerts] = await Promise.all([
+            const [rawMarket, recon, dq, speed, alerts, monitorHist] = await Promise.all([
                 fetchJsonWithTimeout(`${base}/api/market?${qs}`, 10000),
                 fetchJsonWithTimeout(`${base}/api/reconciliation?${qs}`, 10000).catch(() => []),
                 fetchJsonWithTimeout(`${base}/api/dq/quarantine?limit=200`, 6000).catch(() => ({ records: [] })),
                 fetchJsonWithTimeout(`${base}/api/speed/latest?symbol=${encodeURIComponent(STATE.symbol)}`, 6000).catch(() => null),
-                fetchJsonWithTimeout(`${base}/api/system/alerts?limit=30`, 6000).catch(() => ({ alerts: [] }))
+                fetchJsonWithTimeout(`${base}/api/system/alerts?limit=30`, 6000).catch(() => ({ alerts: [] })),
+                fetchJsonWithTimeout(`${base}/api/monitor/history?hours=${STATE.monitorHours}`, 8000).catch(() => ({ runs: [] }))
             ]);
 
             const market = normalizeMarketPayload(rawMarket);
             if (market && Array.isArray(market.data) && market.data.length > 0) {
                 STATE.isLive = true;
-                STATE.serverMode = healthPayload?.mode || statusRes?.mode || "live";
+                STATE.serverMode = healthPayload?.mode || statusRes?.mode || "local_lakehouse";
                 STATE.marketPayload = market;
                 const reconList = Array.isArray(recon)
                     ? recon
@@ -481,6 +545,9 @@ async function refreshDashboardData() {
                 STATE.systemStatus = statusRes;
                 STATE.latestSpeed = speed;
                 STATE.alerts = Array.isArray(alerts?.alerts) ? alerts.alerts : (Array.isArray(alerts) ? alerts : []);
+                if (Array.isArray(monitorHist?.runs)) {
+                    STATE.monitorRuns = monitorHist.runs;
+                }
                 renderAll();
                 return;
             }
@@ -525,33 +592,53 @@ function renderTopbarAndSidebarStatus() {
     const healthDot = document.getElementById("chip-health-dot");
     const healthText = document.getElementById("chip-health-text");
     const sbSummary = document.getElementById("sidebar-mode-summary");
+    const autoBadge = document.getElementById("conn-auto-badge");
+    const reconSub = document.getElementById("recon-mode-subtitle");
+
+    if (autoBadge) {
+        if (!STATE.autoRoute) {
+            autoBadge.textContent = "Thủ công";
+            autoBadge.className = "lh-badge badge-slate";
+        } else if (STATE.resolvedRouteSource === "docker_tunnel" || STATE.resolvedRouteSource === "docker_local") {
+            autoBadge.textContent = "Đang nối Docker";
+            autoBadge.className = "lh-badge badge-green";
+        } else {
+            autoBadge.textContent = "Tự động · Render";
+            autoBadge.className = "lh-badge badge-blue";
+        }
+    }
 
     if (STATE.isWaking) {
         srcDot.style.background = "var(--hybrid-blue)";
-        srcText.textContent = "Đang đánh thức Cloud (~20s)...";
+        srcText.textContent = "Đang tìm Docker / đánh thức Cloud...";
         healthDot.style.background = "var(--provisional-amber)";
-        healthText.textContent = "Đang đồng bộ Binance";
-        sbSummary.innerHTML = `<span style="color:#1D4ED8;font-weight:600;">● Đang đánh thức Render & TiDB Cloud...</span> Tự động chuyển sang dữ liệu trực tiếp ngay khi sẵn sàng.`;
-    } else if (STATE.isLive) {
+        healthText.textContent = "Đang kết nối";
+        sbSummary.innerHTML = `<span style="color:#1D4ED8;font-weight:600;">● Đang kiểm tra đường hầm Docker & máy chủ Cloud...</span> Tự động chuyển sang nguồn tốt nhất ngay khi phản hồi.`;
+    } else if (STATE.isLive && STATE.serverMode === "local_lakehouse") {
         srcDot.style.background = "var(--up-green)";
-        srcText.textContent = STATE.serverMode === "tidb_cloud"
-            ? "Trực tuyến · Binance + TiDB Cloud"
-            : "Trực tuyến · Máy chủ Serving API";
+        srcText.textContent = "Lambda đầy đủ · Cụm Docker trực tuyến";
         const st = String(STATE.systemStatus?.status || "ok").toLowerCase();
-        if (st === "ok" || st === "healthy") {
-            healthDot.style.background = "var(--up-green)";
-            healthText.textContent = "Hệ thống ổn định";
-        } else {
-            healthDot.style.background = "var(--provisional-amber)";
-            healthText.textContent = "Hoạt động một phần";
+        healthDot.style.background = (st === "ok" || st === "healthy") ? "var(--up-green)" : "var(--provisional-amber)";
+        healthText.textContent = (st === "ok" || st === "healthy") ? "Toàn bộ dịch vụ ổn định" : "Hoạt động một phần";
+        sbSummary.innerHTML = `<span style="color:#057A4B;font-weight:600;">● Chế độ Lambda đầy đủ:</span> Đang đọc dữ liệu thực từ Kafka, Spark Streaming, Iceberg & ClickHouse trên máy bạn.`;
+        if (reconSub) {
+            reconSub.textContent = "Đối soát thực tế từng cửa sổ 1 phút giữa nến tạm tính từ Spark Streaming và nến chuẩn từ Batch Layer sau khi nâng mốc W.";
         }
-        sbSummary.innerHTML = `<span style="color:#057A4B;font-weight:600;">● Đang kết nối trực tiếp</span> và cập nhật giá thời gian thực từ sàn Binance.`;
+    } else if (STATE.isLive) {
+        srcDot.style.background = "var(--hybrid-blue)";
+        srcText.textContent = "Bản minh họa Tầng Phục vụ · Giá Binance trực tiếp";
+        healthDot.style.background = "var(--up-green)";
+        healthText.textContent = "Render & TiDB ổn định";
+        sbSummary.innerHTML = `<span style="color:#1D4ED8;font-weight:600;">● Bản minh họa Tầng Phục vụ (Docker đang tắt):</span> Phục vụ giá thật từ Binance qua Query Merger; mốc W và độ lệch đối soát trước W là mô phỏng minh họa.`;
+        if (reconSub) {
+            reconSub.textContent = "Bản minh họa khi cụm Docker tắt: lấy giá thật từ sàn Binance, mô phỏng mốc chốt sổ W và độ lệch tạm tính để trình diễn thuật toán hợp nhất của Tầng Phục vụ.";
+        }
     } else {
         srcDot.style.background = "var(--provisional-amber)";
-        srcText.textContent = "Chế độ Ngủ đông · Dữ liệu minh họa";
+        srcText.textContent = "Chế độ Ngủ đông · Dữ liệu mẫu ngoại tuyến";
         healthDot.style.background = "#94A3B8";
         healthText.textContent = "Máy chủ đang nghỉ";
-        sbSummary.innerHTML = `<span style="color:#B45309;font-weight:600;">● Máy chủ đang ngủ đông.</span> Giao diện hiển thị dữ liệu mẫu & báo cáo thực nghiệm tĩnh.`;
+        sbSummary.innerHTML = `<span style="color:#B45309;font-weight:600;">● Ngoại tuyến:</span> Hiển thị dữ liệu mẫu cục bộ & báo cáo thực nghiệm Chương 4.`;
     }
 }
 
@@ -668,7 +755,8 @@ function renderWatermarkBar() {
             const avgDelta = deltas.reduce((a, b) => a + b, 0) / deltas.length;
             driftEl.textContent = `${fmtNum(avgDelta, 4)} USDT`;
             driftEl.style.color = avgDelta < 0.001 ? "var(--up-green)" : "var(--text-primary)";
-            driftNote.textContent = `Tính trên ${deltas.length} cửa sổ đã đối chiếu`;
+            const simSuffix = STATE.serverMode === "tidb_cloud" || !STATE.isLive ? " (mô phỏng minh họa)" : " (đối soát thực)";
+            driftNote.textContent = `Trên ${deltas.length} cửa sổ${simSuffix}`;
         } else {
             driftEl.textContent = "Đang chờ chốt sổ";
             driftEl.style.color = "var(--provisional-amber)";
@@ -810,7 +898,7 @@ function renderMainCandlestickChart() {
     const layout = {
         paper_bgcolor: "#FFFFFF",
         plot_bgcolor: "#FFFFFF",
-        margin: { l: 56, r: 24, t: 10, b: 34 },
+        margin: { l: 18, r: 64, t: 10, b: 34 },
         font: { family: "Inter, sans-serif", size: 11.5, color: "#474D57" },
         showlegend: false,
         hovermode: "x unified",
@@ -932,7 +1020,7 @@ function renderReconciliationTab() {
                 {
                     paper_bgcolor: "#FFFFFF",
                     plot_bgcolor: "#FFFFFF",
-                    margin: { l: 48, r: 20, t: 10, b: 32 },
+                    margin: { l: 18, r: 64, t: 10, b: 32 },
                     font: { family: "Inter, sans-serif", size: 11.5, color: "#474D57" },
                     legend: { orientation: "h", y: 1.14, x: 0 },
                     xaxis: { gridcolor: "#F1F5F9", linecolor: "#E2E8F0" },
@@ -1017,7 +1105,9 @@ function renderBenchmarkTab() {
         yaxis: { gridcolor: "#F1F5F9", linecolor: "#E2E8F0" }
     };
 
-    if (STATE.activeBenchSubtab === "bm1") {
+    if (STATE.activeBenchSubtab === "hourly") {
+        renderHourlyMonitorView(basePlotLayout);
+    } else if (STATE.activeBenchSubtab === "bm1") {
         const sc = bm.bm1_latency.scenarios;
         Plotly.react(
             document.getElementById("bm1-chart"),
@@ -1089,6 +1179,203 @@ function renderBenchmarkTab() {
             { ...basePlotLayout, yaxis: { ...basePlotLayout.yaxis, title: "Thời gian đọc (ms)" } },
             { responsive: true, displayModeBar: false }
         );
+    }
+}
+
+function renderHourlyMonitorView(basePlotLayout) {
+    const allRuns = STATE.monitorRuns || [];
+    // Ưu tiên hiển thị theo symbol đang chọn nếu có, nếu không lấy tất cả
+    const symRuns = allRuns.filter((r) => r.symbol === STATE.symbol);
+    const displayRuns = symRuns.length ? symRuns : allRuns;
+    const latest = displayRuns[0] || null;
+
+    const dotEl = document.getElementById("hm-status-dot");
+    const kpiStatus = document.getElementById("hm-kpi-status");
+    const kpiSource = document.getElementById("hm-kpi-source");
+    const kpiLat = document.getElementById("hm-kpi-latency");
+    const kpiLatNote = document.getElementById("hm-kpi-latency-note");
+    const kpiRecon = document.getElementById("hm-kpi-recon");
+    const kpiReconNote = document.getElementById("hm-kpi-recon-note");
+    const kpiDq = document.getElementById("hm-kpi-dq");
+    const kpiDqNote = document.getElementById("hm-kpi-dq-note");
+
+    if (!latest) {
+        if (dotEl) dotEl.style.background = "#94A3B8";
+        kpiStatus.textContent = "Chưa có lần đo";
+        kpiSource.textContent = "Bấm 'Đo & Chẩn đoán ngay' để ghi mốc đầu tiên";
+        kpiLat.textContent = "--";
+        kpiRecon.textContent = "--";
+        kpiDq.textContent = "--";
+    } else {
+        const st = String(latest.overall_status || "PASS").toUpperCase();
+        if (st === "PASS") {
+            dotEl.style.background = "var(--up-green)";
+            kpiStatus.textContent = "ĐẠT CHUẨN";
+            kpiStatus.style.color = "var(--up-green)";
+        } else if (st === "WARN") {
+            dotEl.style.background = "var(--provisional-amber)";
+            kpiStatus.textContent = "CẢNH BÁO NHẸ";
+            kpiStatus.style.color = "var(--provisional-amber)";
+        } else {
+            dotEl.style.background = "var(--down-red)";
+            kpiStatus.textContent = "CẦN KIỂM TRA";
+            kpiStatus.style.color = "var(--down-red)";
+        }
+        const modeLabel = latest.source_mode === "local_lakehouse" ? "Lambda đầy đủ (Docker)" : "Bản minh họa (Render)";
+        kpiSource.textContent = `${fmtDateTimeUTC(latest.measured_at)} · ${modeLabel}`;
+
+        const h50 = latest.bm1_history_p50_ms != null ? `${Number(latest.bm1_history_p50_ms).toFixed(0)}` : "--";
+        const r50 = latest.bm1_realtime_p50_ms != null ? `${Number(latest.bm1_realtime_p50_ms).toFixed(0)}` : "--";
+        const m50 = latest.bm1_hybrid_p50_ms != null ? `${Number(latest.bm1_hybrid_p50_ms).toFixed(0)}` : "--";
+        kpiLat.textContent = `${h50} / ${r50} / ${m50} ms`;
+        kpiLatNote.textContent = `Lịch sử · Tức thời · Kết hợp (P95: ${latest.bm1_hybrid_p95_ms != null ? Number(latest.bm1_hybrid_p95_ms).toFixed(0) + " ms" : "--"})`;
+
+        const cov = latest.bm2_coverage_pct != null ? `${Number(latest.bm2_coverage_pct).toFixed(1)}%` : "--";
+        const dVwap = latest.bm2_mean_abs_vwap_delta != null ? fmtNum(latest.bm2_mean_abs_vwap_delta, 4) : "--";
+        kpiRecon.textContent = `${cov} đã đối soát`;
+        kpiReconNote.textContent = `|ΔVWAP| TB: ${dVwap} USDT · Lệch KL: ${latest.bm2_mean_volume_drift_pct != null ? Number(latest.bm2_mean_volume_drift_pct).toFixed(3) + "%" : "--"}`;
+
+        const miss = Number(latest.dq_missing_minutes || 0);
+        const inv = Number(latest.dq_invalid_candles || 0);
+        const lagMin = latest.dq_watermark_lag_s != null ? `${Math.round(Number(latest.dq_watermark_lag_s) / 60)} phút` : "--";
+        kpiDq.textContent = `${miss} phút thiếu · ${inv} nến lỗi`;
+        kpiDq.style.color = (miss === 0 && inv === 0) ? "var(--up-green)" : "var(--provisional-amber)";
+        kpiDqNote.textContent = `Trễ mốc W: ${lagMin} · ${latest.notes || "Ổn định"}`;
+    }
+
+    const tbody = document.getElementById("hm-table-body");
+    if (!allRuns.length) {
+        tbody.innerHTML = `<tr><td colspan="12" class="text-center text-slate-400 py-6">Chưa có lịch sử giám sát trong khung giờ này. Nhấn <strong>"⚡ Đo & Chẩn đoán ngay"</strong> ở góc trên để chạy phép đo thực tế đầu tiên!</td></tr>`;
+    } else {
+        tbody.innerHTML = allRuns
+            .slice(0, 80)
+            .map((r) => {
+                const isDocker = r.source_mode === "local_lakehouse";
+                const modeBadge = isDocker
+                    ? `<span class="lh-badge badge-green">Lambda đầy đủ</span>`
+                    : `<span class="lh-badge badge-blue">Minh họa Cloud</span>`;
+                const st = String(r.overall_status || "PASS").toUpperCase();
+                const safeNotes = escHtml(r.notes || "");
+                const stBadge = st === "PASS"
+                    ? `<span class="lh-badge badge-green" title="${safeNotes}">ĐẠT</span>`
+                    : st === "WARN"
+                        ? `<span class="lh-badge badge-amber" title="${safeNotes}">CẢNH BÁO</span>`
+                        : `<span class="lh-badge badge-red" title="${safeNotes}">LỖI</span>`;
+
+                return `<tr>
+                    <td>${escHtml(fmtDateTimeUTC(r.measured_at))}</td>
+                    <td>${modeBadge}</td>
+                    <td class="font-semibold">${escHtml(r.symbol || "--")}</td>
+                    <td class="text-right">${r.bm1_history_p50_ms != null ? Number(r.bm1_history_p50_ms).toFixed(1) + " ms" : "--"}</td>
+                    <td class="text-right">${r.bm1_realtime_p50_ms != null ? Number(r.bm1_realtime_p50_ms).toFixed(1) + " ms" : "--"}</td>
+                    <td class="text-right font-semibold text-blue-600">${r.bm1_hybrid_p50_ms != null ? Number(r.bm1_hybrid_p50_ms).toFixed(1) : "--"} / ${r.bm1_hybrid_p95_ms != null ? Number(r.bm1_hybrid_p95_ms).toFixed(1) + " ms" : "--"}</td>
+                    <td class="text-right">${r.bm2_coverage_pct != null ? Number(r.bm2_coverage_pct).toFixed(1) + "%" : "--"}</td>
+                    <td class="text-right">${r.bm2_mean_abs_vwap_delta != null ? fmtNum(r.bm2_mean_abs_vwap_delta, 4) : "--"}</td>
+                    <td class="text-right">${r.dq_missing_minutes ?? 0}</td>
+                    <td class="text-right">${r.dq_watermark_lag_s != null ? Math.round(Number(r.dq_watermark_lag_s) / 60) + "p" : "--"}</td>
+                    <td class="text-right">${r.dq_invalid_candles ?? 0}</td>
+                    <td>${stBadge}</td>
+                </tr>`;
+            })
+            .join("");
+    }
+
+    // Vẽ biểu đồ xu hướng theo thứ tự thời gian tăng dần
+    const series = displayRuns.slice().reverse();
+    const latEl = document.getElementById("hm-latency-chart");
+    const dqEl = document.getElementById("hm-dq-chart");
+    if (latEl) {
+        Plotly.react(
+            latEl,
+            [
+                {
+                    type: "scatter",
+                    mode: "lines+markers",
+                    name: "Lịch sử P50",
+                    x: series.map((r) => r.measured_at),
+                    y: series.map((r) => r.bm1_history_p50_ms),
+                    line: { color: "#0ECB81", width: 2 }
+                },
+                {
+                    type: "scatter",
+                    mode: "lines+markers",
+                    name: "Tức thời P50",
+                    x: series.map((r) => r.measured_at),
+                    y: series.map((r) => r.bm1_realtime_p50_ms),
+                    line: { color: "#F59E0B", width: 2 }
+                },
+                {
+                    type: "scatter",
+                    mode: "lines+markers",
+                    name: "Kết hợp P50",
+                    x: series.map((r) => r.measured_at),
+                    y: series.map((r) => r.bm1_hybrid_p50_ms),
+                    line: { color: "#2563EB", width: 2.2 }
+                }
+            ],
+            { ...basePlotLayout, margin: { l: 44, r: 20, t: 14, b: 32 }, yaxis: { ...basePlotLayout.yaxis, title: "ms" } },
+            { responsive: true, displayModeBar: false }
+        );
+    }
+
+    if (dqEl) {
+        Plotly.react(
+            dqEl,
+            [
+                {
+                    type: "scatter",
+                    mode: "lines+markers",
+                    name: "Độ bao phủ đối soát (%)",
+                    x: series.map((r) => r.measured_at),
+                    y: series.map((r) => r.bm2_coverage_pct),
+                    line: { color: "#0ECB81", width: 2.2 }
+                },
+                {
+                    type: "bar",
+                    name: "Trễ mốc W (phút)",
+                    x: series.map((r) => r.measured_at),
+                    y: series.map((r) => r.dq_watermark_lag_s != null ? Number(r.dq_watermark_lag_s) / 60.0 : 0),
+                    marker: { color: "rgba(245, 158, 11, 0.45)" }
+                }
+            ],
+            { ...basePlotLayout, margin: { l: 44, r: 20, t: 14, b: 32 } },
+            { responsive: true, displayModeBar: false }
+        );
+    }
+}
+
+async function triggerMonitorRunNow() {
+    if (STATE.isRunningMonitor) return;
+    STATE.isRunningMonitor = true;
+    const btn = document.getElementById("btn-run-monitor-now");
+    const lbl = document.getElementById("btn-run-monitor-label");
+    if (btn) btn.disabled = true;
+    if (lbl) lbl.textContent = "Đang đo 3 kịch bản...";
+
+    try {
+        const base = STATE.apiBaseUrl.replace(/\/+$/, "");
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 60000);
+        try {
+            const res = await fetch(`${base}/api/monitor/run?runs=5`, {
+                method: "POST",
+                signal: controller.signal
+            });
+            if (res.ok) {
+                const hist = await fetchJsonWithTimeout(`${base}/api/monitor/history?hours=${STATE.monitorHours}`, 8000).catch(() => null);
+                if (Array.isArray(hist?.runs)) {
+                    STATE.monitorRuns = hist.runs;
+                }
+            }
+        } finally {
+            clearTimeout(timer);
+        }
+    } catch (_) {
+    } finally {
+        STATE.isRunningMonitor = false;
+        if (btn) btn.disabled = false;
+        if (lbl) lbl.textContent = "Đo & Chẩn đoán ngay";
+        renderBenchmarkTab();
     }
 }
 
@@ -1447,13 +1734,40 @@ document.addEventListener("DOMContentLoaded", () => {
         refreshDashboardData();
     });
 
-    // Save & Apply API URL
+    // Auto-route toggle & manual API URL
+    const autoRouteEl = document.getElementById("auto-route-toggle");
+    if (autoRouteEl) {
+        autoRouteEl.checked = STATE.autoRoute;
+        autoRouteEl.addEventListener("change", () => {
+            STATE.autoRoute = autoRouteEl.checked;
+            localStorage.setItem("lh_auto_route", STATE.autoRoute ? "true" : "false");
+            STATE.lastRouteDiscoveryMs = 0;
+            refreshDashboardData();
+        });
+    }
+
     document.getElementById("btn-save-api").addEventListener("click", () => {
-        const val = apiInput.value.trim() || "http://localhost:8000";
+        const val = apiInput.value.trim() || DEFAULT_RENDER_API_URL;
         STATE.apiBaseUrl = val;
+        STATE.autoRoute = false;
+        if (autoRouteEl) autoRouteEl.checked = false;
+        localStorage.setItem("lh_auto_route", "false");
         localStorage.setItem("lh_serving_api_url", val);
         refreshDashboardData();
     });
+
+    // Hourly monitor controls
+    const hmHoursEl = document.getElementById("hm-hours-select");
+    if (hmHoursEl) {
+        hmHoursEl.addEventListener("change", () => {
+            STATE.monitorHours = Number(hmHoursEl.value || 48);
+            refreshDashboardData();
+        });
+    }
+    const runMonitorBtn = document.getElementById("btn-run-monitor-now");
+    if (runMonitorBtn) {
+        runMonitorBtn.addEventListener("click", triggerMonitorRunNow);
+    }
 
     // Auto refresh controls
     const autoToggle = document.getElementById("auto-refresh-toggle");

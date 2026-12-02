@@ -1,0 +1,76 @@
+name: Hourly Benchmark & Data Quality Monitor
+
+on:
+  schedule:
+    # Chạy tự động vào phút thứ 5 mỗi giờ UTC
+    - cron: "5 * * * *"
+  workflow_dispatch:
+
+jobs:
+  measure-and-diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install lightweight monitor dependencies
+        run: pip install pymysql certifi python-dotenv
+
+      - name: Run hourly benchmark & diagnostics (prefer active Docker tunnel, fallback Render)
+        env:
+          RENDER_API_URL: https://lambda-lakehouse-api.onrender.com
+          TIDB_HOST: ${{ secrets.TIDB_HOST }}
+          TIDB_PORT: ${{ secrets.TIDB_PORT || '4000' }}
+          TIDB_DATABASE: ${{ secrets.TIDB_DATABASE || 'lakehouse_dbt' }}
+          TIDB_USER: ${{ secrets.TIDB_USER }}
+          TIDB_PASSWORD: ${{ secrets.TIDB_PASSWORD }}
+        run: |
+          python - <<'PY'
+          import json, os, subprocess, sys, urllib.request
+
+          render_url = os.environ.get("RENDER_API_URL", "https://lambda-lakehouse-api.onrender.com").rstrip("/")
+          target_url = render_url
+
+          # Đánh thức Render và kiểm tra xem cụm Docker ở máy nhà có đang mở đường hầm không
+          try:
+              req = urllib.request.Request(f"{render_url}/api/runtime/endpoint", headers={"User-Agent": "GHActionsMonitor/1.0"})
+              with urllib.request.urlopen(req, timeout=55) as resp:
+                  info = json.loads(resp.read().decode("utf-8"))
+              docker_url = (info.get("docker") or {}).get("url")
+              if docker_url:
+                  try:
+                      with urllib.request.urlopen(f"{docker_url}/health", timeout=6) as d_resp:
+                          if d_resp.status == 200:
+                              target_url = docker_url
+                              print(f"[AUTO] Phát hiện cụm Docker đang bật -> Đo trên Lambda đầy đủ: {target_url}")
+                  except Exception:
+                      pass
+          except Exception as exc:
+              print(f"[WARN] Không kiểm tra được runtime endpoint ({exc}), đo trực tiếp trên Render.")
+
+          if os.environ.get("TIDB_HOST") and os.environ.get("TIDB_USER") and os.environ.get("TIDB_PASSWORD"):
+              rc = subprocess.call([
+                  sys.executable, "scripts/benchmarks/hourly_monitor.py",
+                  "--base-url", target_url,
+                  "--runs", "8"
+              ])
+              sys.exit(rc)
+          else:
+              # Nếu chưa khai báo GitHub Secrets, gọi trực tiếp POST /api/monitor/run để máy chủ Render tự đo và ghi vào TiDB!
+              print(f"[TRIGGER] Kích hoạt POST {target_url}/api/monitor/run ...")
+              req = urllib.request.Request(
+                  f"{target_url}/api/monitor/run?runs=8",
+                  data=b"",
+                  headers={"User-Agent": "GHActionsMonitor/1.0"},
+                  method="POST",
+              )
+              with urllib.request.urlopen(req, timeout=90) as resp:
+                  body = json.loads(resp.read().decode("utf-8"))
+              print(f"[OK] Đã đo và lưu {body.get('count', 0)} bản ghi giám sát lên TiDB Cloud!")
+          PY

@@ -365,3 +365,98 @@ def get_dq_quarantine(
         "records": result["records"],
         "queried_at": datetime.now(timezone.utc).isoformat(),
     }
+
+
+@app.get("/api/runtime/endpoint", tags=["System"])
+def get_runtime_endpoint():
+    """
+    Trả về link Serving API của cụm Docker ở máy nhà (nếu đang bật Tunnel và heartbeat còn hạn),
+    để Web tự chuyển sang chế độ Lambda đầy đủ. Hàm đồng bộ để FastAPI chạy trong threadpool.
+    """
+    from src.utils import tidb_client
+
+    docker = tidb_client.get_active_endpoint() if tidb_client.is_configured() else None
+    return {
+        "self_mode": "tidb_cloud" if _cloud_backend is not None else "local_lakehouse",
+        "docker": docker,
+        "queried_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+def _read_monitor_csv(hours: int, symbol: Optional[str]) -> List[Dict[str, Any]]:
+    """Đọc lịch sử giám sát từ CSV cục bộ (fallback khi không có TiDB)."""
+    import csv
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[2] / "results" / "logs" / "bench_hourly_monitor.csv"
+    if not path.exists():
+        return []
+    since = datetime.now(timezone.utc) - timedelta(hours=max(1, hours))
+    rows: List[Dict[str, Any]] = []
+    with path.open("r", encoding="utf-8") as handle:
+        for raw in csv.DictReader(handle):
+            try:
+                measured = datetime.fromisoformat(str(raw.get("measured_at", "")).replace("Z", "+00:00"))
+            except ValueError:
+                continue
+            if measured.tzinfo is None:
+                measured = measured.replace(tzinfo=timezone.utc)
+            if measured < since:
+                continue
+            if symbol and str(raw.get("symbol", "")).upper() != symbol.upper():
+                continue
+            item: Dict[str, Any] = {}
+            for key, val in raw.items():
+                if val in (None, ""):
+                    item[key] = None
+                    continue
+                try:
+                    item[key] = float(val) if key.startswith(("bm1_", "bm2_", "dq_")) else val
+                except ValueError:
+                    item[key] = val
+            rows.append(item)
+    rows.sort(key=lambda r: r.get("measured_at") or "", reverse=True)
+    return rows[:500]
+
+
+@app.get("/api/monitor/history", tags=["Audit & Benchmark"])
+def get_monitor_history(
+    hours: int = Query(48, ge=1, le=720, description="Số giờ lịch sử"),
+    symbol: Optional[str] = Query(None, description="Lọc theo cặp giao dịch"),
+):
+    """Lịch sử giám sát & chẩn đoán định kỳ (BM1 độ trễ, BM2 đối soát, chất lượng dữ liệu)."""
+    from src.utils import tidb_client
+
+    runs = tidb_client.fetch_monitor_runs(hours=hours, symbol=symbol) if tidb_client.is_configured() else None
+    source = "tidb"
+    if runs is None:
+        runs = _read_monitor_csv(hours, symbol)
+        source = "csv" if runs else "none"
+    return {
+        "source": source,
+        "count": len(runs),
+        "runs": runs,
+        "queried_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+@app.post("/api/monitor/run", tags=["Audit & Benchmark"])
+def trigger_monitor_run(
+    runs: int = Query(5, ge=1, le=20, description="Số lần lặp đo độ trễ mỗi kịch bản"),
+):
+    """
+    Kích hoạt ngay một chu kỳ đo & chẩn đoán (BM1 + BM2 + Chất lượng dữ liệu)
+    trên chính máy chủ hiện tại và lưu vào lịch sử (CSV + TiDB Cloud).
+    """
+    from scripts.benchmarks.hourly_monitor import persist, run_once
+
+    port = os.getenv("PORT", os.getenv("SERVING_API_PORT", "8000"))
+    self_url = os.getenv("MONITOR_SELF_URL", f"http://127.0.0.1:{port}")
+    measured_rows = run_once(base=self_url, symbols=["BTCUSDT", "ETHUSDT"], runs=runs)
+    persist(measured_rows)
+    return {
+        "status": "ok" if measured_rows else "empty",
+        "count": len(measured_rows),
+        "rows": measured_rows,
+        "measured_at": datetime.now(timezone.utc).isoformat(),
+    }
