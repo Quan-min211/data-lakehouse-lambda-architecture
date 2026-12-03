@@ -10,6 +10,8 @@ from __future__ import annotations
 import unittest
 from datetime import datetime, timedelta, timezone
 
+from unittest import mock
+
 from fastapi.testclient import TestClient
 
 from scripts.benchmarks.hourly_monitor import (
@@ -123,6 +125,14 @@ class TestHourlyMonitorLogic(unittest.TestCase):
         body = hist_resp.json()
         self.assertIn("runs", body)
         self.assertIsInstance(body["runs"], list)
+
+        with mock.patch("scripts.benchmarks.hourly_monitor.persist") as mock_persist:
+            run_resp = client.post("/api/monitor/run?runs=1")
+            self.assertEqual(run_resp.status_code, 200)
+            run_body = run_resp.json()
+            self.assertEqual(run_body["status"], "ok")
+            self.assertEqual(run_body["count"], 2)
+            mock_persist.assert_called_once()
 
 
 if __name__ == "__main__":

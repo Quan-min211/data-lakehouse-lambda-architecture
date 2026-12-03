@@ -512,6 +512,31 @@ html, body {
     transform: translateX(16px);
 }
 
+/* Sidebar Page Navigation Links */
+.lh-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 11px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: all 0.15s ease;
+}
+
+.lh-nav-link:hover {
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+}
+
+.lh-nav-link.active {
+    background: #FFFBEB;
+    color: #92400E;
+    border: 1px solid #FDE68A;
+}
+
 /* Responsive adjustments */
 @media (max-width: 1180px) {
     .lh-ticker-bar {

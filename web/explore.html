@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tra cứu & So sánh biến động · Lambda Lakehouse</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+    <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/30 z-30 hidden lg:hidden" onclick="toggleSidebar(false)"></div>
+
+    <div class="lh-layout">
+        <!-- ==================== LEFT SIDEBAR ==================== -->
+        <aside id="sidebar" class="lh-sidebar">
+            <div class="lh-sb-section flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm" style="background:#FFFBEB;border:1px solid #FDE68A;color:#B45309;">▲</div>
+                    <div>
+                        <div class="font-bold text-[14px] text-slate-900 leading-tight">Lambda Lakehouse</div>
+                        <div class="text-[11.5px] text-slate-500">Market data platform</div>
+                    </div>
+                </div>
+                <button class="lg:hidden text-slate-400 hover:text-slate-700 p-1" onclick="toggleSidebar(false)" aria-label="Đóng thanh bên">✕</button>
+            </div>
+
+            <!-- Page navigation -->
+            <nav class="lh-sb-section space-y-1" aria-label="Trang">
+                <a href="./index.html" class="lh-nav-link"><span>📈</span><span>Market Monitor</span></a>
+                <a href="./explore.html" class="lh-nav-link active"><span>🔎</span><span>Tra cứu & So sánh</span></a>
+            </nav>
+
+            <!-- Coin selection -->
+            <div class="lh-sb-section">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="lh-sb-label mb-0">Cặp giao dịch</span>
+                    <span id="ex-coin-count" class="text-[11.5px] text-slate-500 lh-num">2/5</span>
+                </div>
+                <div id="ex-coin-grid" class="grid grid-cols-5 gap-1.5"></div>
+                <p class="text-[11.5px] text-slate-500 mt-2">Chọn tối đa 5 đồng để so sánh cùng lúc.</p>
+            </div>
+
+            <!-- Time range -->
+            <div class="lh-sb-section">
+                <label class="lh-sb-label">Khoảng thời gian</label>
+                <div class="lh-seg-group mb-3" id="ex-preset-group" style="grid-template-columns: repeat(3, 1fr);">
+                    <button type="button" class="lh-seg-btn" data-preset="1h">1 giờ</button>
+                    <button type="button" class="lh-seg-btn" data-preset="4h">4 giờ</button>
+                    <button type="button" class="lh-seg-btn active" data-preset="24h">24 giờ</button>
+                    <button type="button" class="lh-seg-btn" data-preset="3d">3 ngày</button>
+                    <button type="button" class="lh-seg-btn" data-preset="7d">7 ngày</button>
+                    <button type="button" class="lh-seg-btn" data-preset="custom">Tùy chọn</button>
+                </div>
+
+                <label class="lh-sb-label" for="ex-from">Từ lúc</label>
+                <input id="ex-from" type="datetime-local" class="lh-input lh-num mb-2.5" />
+                <label class="lh-sb-label" for="ex-to">Đến lúc</label>
+                <input id="ex-to" type="datetime-local" class="lh-input lh-num mb-2.5" />
+
+                <label class="lh-sb-label" for="ex-tz">Múi giờ hiển thị</label>
+                <select id="ex-tz" class="lh-select">
+                    <option value="vn" selected>Giờ Việt Nam (GMT+7)</option>
+                    <option value="utc">Giờ quốc tế (UTC)</option>
+                </select>
+            </div>
+
+            <!-- Options -->
+            <div class="lh-sb-section">
+                <label class="lh-sb-label" for="ex-interval">Độ phân giải nến</label>
+                <select id="ex-interval" class="lh-select mb-2.5">
+                    <option value="auto" selected>Tự động theo khoảng thời gian</option>
+                    <option value="1m">1 phút</option>
+                    <option value="5m">5 phút</option>
+                    <option value="15m">15 phút</option>
+                    <option value="1h">1 giờ</option>
+                    <option value="4h">4 giờ</option>
+                </select>
+
+                <label class="lh-sb-label" for="ex-source">Nguồn dữ liệu</label>
+                <select id="ex-source" class="lh-select">
+                    <option value="auto" selected>Tự động (ưu tiên hệ thống Lambda)</option>
+                    <option value="lambda">Chỉ hệ thống Lambda</option>
+                    <option value="binance">Chỉ sàn Binance</option>
+                </select>
+            </div>
+
+            <div class="lh-sb-section">
+                <button type="button" id="ex-run" class="lh-btn lh-btn-primary w-full">
+                    <span>🔎</span>
+                    <span id="ex-run-label">Truy vấn dữ liệu</span>
+                </button>
+            </div>
+
+            <div class="mt-auto p-4 text-[11.5px] text-slate-400 leading-relaxed">
+                Hệ thống Lambda được ưu tiên khi đã lưu đủ dữ liệu của khoảng thời gian chọn; các khoảng xa hơn sẽ lấy trực tiếp từ sàn Binance và được ghi rõ nguồn.
+            </div>
+        </aside>
+
+        <!-- ==================== MAIN AREA ==================== -->
+        <main class="lh-main">
+            <header class="flex flex-wrap items-center justify-between gap-3 pb-3.5 mb-3.5 border-b border-slate-200">
+                <div class="flex items-center gap-3">
+                    <button type="button" class="lg:hidden lh-btn px-2.5 py-1.5" onclick="toggleSidebar(true)" aria-label="Mở menu">☰</button>
+                    <div>
+                        <h1 class="text-[18px] font-bold text-slate-900 tracking-tight leading-snug">Tra cứu & So sánh biến động</h1>
+                        <p class="text-[12.5px] text-slate-500">Chọn đồng, chọn thời điểm và xem mức tăng giảm, biên độ, khối lượng giao dịch</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="./index.html" class="lh-btn !py-1 !px-2.5 text-[12px]">
+                        <span>📈</span>
+                        <span>Về Market Monitor</span>
+                    </a>
+                    <span class="lh-chip">
+                        <span id="ex-source-dot" class="lh-dot" style="background:#94A3B8;"></span>
+                        <span id="ex-source-text">Chưa truy vấn</span>
+                    </span>
+                    <span id="ex-range-chip" class="lh-chip lh-num text-slate-600">--</span>
+                </div>
+            </header>
+
+            <!-- Status banner -->
+            <div id="ex-status" class="lh-card p-3 mb-4 hidden">
+                <div class="flex items-center gap-2.5">
+                    <span id="ex-status-dot" class="lh-dot" style="background:var(--hybrid-blue);"></span>
+                    <span id="ex-status-text" class="text-[13px] text-slate-800"></span>
+                </div>
+            </div>
+
+            <!-- Summary cards -->
+            <section id="ex-summary" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mb-5"></section>
+
+            <!-- Comparison chart -->
+            <section class="lh-card p-4 mb-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-2 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-[14.5px] font-bold text-slate-900">So sánh mức tăng giảm (%) theo thời gian</h2>
+                        <p class="text-[12px] text-slate-500">Mọi đồng được quy về 0% tại thời điểm bắt đầu để so sánh công bằng.</p>
+                    </div>
+                </div>
+                <div id="ex-compare-chart" class="w-full" style="height: 360px;"></div>
+            </section>
+
+            <!-- Focus chart -->
+            <section class="lh-card p-4 mb-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-2 border-b border-slate-100">
+                    <h2 class="text-[14.5px] font-bold text-slate-900">Biểu đồ nến chi tiết</h2>
+                    <div id="ex-focus-pills" class="flex flex-wrap gap-1.5"></div>
+                </div>
+                <div id="ex-focus-chart" class="w-full" style="height: 420px;"></div>
+            </section>
+
+            <!-- Top movers -->
+            <section class="lh-card p-4 mb-5">
+                <div class="mb-3">
+                    <h2 class="text-[14.5px] font-bold text-slate-900">Những cây nến biến động mạnh nhất</h2>
+                    <p class="text-[12px] text-slate-500">Xếp theo mức thay đổi giữa giá mở và giá đóng của từng cây nến, gộp tất cả các đồng đã chọn.</p>
+                </div>
+                <div class="lh-table-wrap">
+                    <table class="lh-table lh-num">
+                        <thead>
+                            <tr>
+                                <th id="ex-movers-time-head">Thời điểm</th>
+                                <th>Cặp</th>
+                                <th>Xu hướng</th>
+                                <th class="text-right">Giá mở</th>
+                                <th class="text-right">Giá đóng</th>
+                                <th class="text-right">Thay đổi</th>
+                                <th class="text-right">Biên độ nến</th>
+                                <th class="text-right">Khối lượng</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ex-movers-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Detail table -->
+            <section class="lh-card p-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h2 id="ex-detail-title" class="text-[14.5px] font-bold text-slate-900">Bảng dữ liệu chi tiết</h2>
+                        <p id="ex-detail-note" class="text-[12px] text-slate-500">Mới nhất ở trên cùng.</p>
+                    </div>
+                    <button type="button" id="ex-download" class="lh-btn">⬇ Tải bảng (CSV)</button>
+                </div>
+                <div class="lh-table-wrap" style="max-height: 520px; overflow-y: auto;">
+                    <table class="lh-table lh-num">
+                        <thead>
+                            <tr>
+                                <th id="ex-detail-time-head">Thời gian</th>
+                                <th class="text-right">Mở</th>
+                                <th class="text-right">Cao</th>
+                                <th class="text-right">Thấp</th>
+                                <th class="text-right">Đóng</th>
+                                <th class="text-right">Thay đổi</th>
+                                <th class="text-right">Khối lượng</th>
+                                <th class="text-right">Số lệnh</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ex-detail-body"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <footer class="mt-8 pt-4 border-t border-slate-200 text-[11.5px] text-slate-400">
+                Khóa luận tốt nghiệp · Data Lakehouse kiến trúc Lambda hỗ trợ đối soát dữ liệu thời gian thực · Nguyễn Đặng Quốc Anh, Phạm Minh Quân
+            </footer>
+        </main>
+    </div>
+
+    <script src="./explore.js"></script>
+</body>
+</html>

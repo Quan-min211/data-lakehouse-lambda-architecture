@@ -527,7 +527,7 @@ async function refreshDashboardData() {
                 fetchJsonWithTimeout(`${base}/api/dq/quarantine?limit=200`, 6000).catch(() => ({ records: [] })),
                 fetchJsonWithTimeout(`${base}/api/speed/latest?symbol=${encodeURIComponent(STATE.symbol)}`, 6000).catch(() => null),
                 fetchJsonWithTimeout(`${base}/api/system/alerts?limit=30`, 6000).catch(() => ({ alerts: [] })),
-                fetchJsonWithTimeout(`${base}/api/monitor/history?hours=${STATE.monitorHours}`, 8000).catch(() => ({ runs: [] }))
+                fetchJsonWithTimeout(`${base}/api/monitor/history?hours=${STATE.monitorHours}&auto=true`, 12000).catch(() => ({ runs: [] }))
             ]);
 
             const market = normalizeMarketPayload(rawMarket);
