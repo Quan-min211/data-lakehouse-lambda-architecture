@@ -11,7 +11,7 @@
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
     <link rel="stylesheet" href="./styles.css" />
 </head>
-<body>
+<body data-page-mode="cloud">
     <!-- Mobile Backdrop -->
     <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/30 z-30 hidden lg:hidden" onclick="toggleSidebar(false)"></div>
 
@@ -37,8 +37,12 @@
             <!-- Page Navigation -->
             <nav class="lh-sb-section space-y-1" aria-label="Điều hướng trang">
                 <a href="./index.html" class="lh-nav-link active">
-                    <span>📈</span>
-                    <span>Market Monitor</span>
+                    <span>🌐</span>
+                    <span>Cloud 24/7 (Trực tuyến)</span>
+                </a>
+                <a href="./lambda.html" class="lh-nav-link">
+                    <span>🖥️</span>
+                    <span>Hệ thống Lambda (Máy bàn)</span>
                 </a>
                 <a href="./explore.html" class="lh-nav-link">
                     <span>🔎</span>
@@ -92,22 +96,15 @@
             <!-- Serving API Connection -->
             <div class="lh-sb-section">
                 <div class="flex items-center justify-between mb-2">
-                    <label class="lh-sb-label mb-0" for="api-url-input">Nguồn máy chủ dữ liệu</label>
-                    <span id="conn-auto-badge" class="lh-badge badge-green">Tự động</span>
-                </div>
-                <div class="flex items-center justify-between mb-2.5 text-[12.5px] text-slate-700">
-                    <span>Tự ưu tiên Docker khi bật</span>
-                    <label class="lh-switch">
-                        <input type="checkbox" id="auto-route-toggle" checked />
-                        <span class="lh-slider"></span>
-                    </label>
+                    <label class="lh-sb-label mb-0" for="api-url-input">Máy chủ Cloud 24/7</label>
+                    <span id="conn-auto-badge" class="lh-badge badge-blue">Render 24/7</span>
                 </div>
                 <input id="api-url-input" type="text" class="lh-input mb-2" placeholder="https://lambda-lakehouse-api.onrender.com" value="https://lambda-lakehouse-api.onrender.com" />
                 <div class="flex gap-2">
-                    <button type="button" id="btn-save-api" class="lh-btn flex-1">Áp dụng thủ công</button>
+                    <button type="button" id="btn-save-api" class="lh-btn flex-1">Áp dụng địa chỉ</button>
                 </div>
                 <p id="sidebar-conn-note" class="text-[11.5px] text-slate-500 mt-2 leading-snug">
-                    Khi bật cụm Docker ở nhà, trang tự chuyển sang Lambda đầy đủ; khi tắt máy, tự chuyển về bản minh họa Render.
+                    Trang này chạy độc lập 24/24 trên Cloud. Muốn xem số liệu từ cụm Docker trên máy bàn, hãy chuyển sang trang <strong>Hệ thống Lambda (Máy bàn)</strong>.
                 </p>
             </div>
 
@@ -154,6 +151,10 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                    <a href="./lambda.html" class="lh-btn !py-1 !px-2.5 text-[12px]">
+                        <span>🖥️</span>
+                        <span>Sang bản Máy bàn (Lambda)</span>
+                    </a>
                     <a href="./explore.html" class="lh-btn !py-1 !px-2.5 text-[12px]">
                         <span>🔎</span>
                         <span>Tra cứu &amp; So sánh</span>
