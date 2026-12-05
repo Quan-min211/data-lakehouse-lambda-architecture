@@ -645,35 +645,35 @@ function renderTopbarAndSidebarStatus() {
                 autoBadge.textContent = "Đường hầm sống";
                 autoBadge.className = "lh-badge badge-green";
             } else {
-                autoBadge.textContent = "Chưa bật máy bàn";
+                autoBadge.textContent = "Chưa bật";
                 autoBadge.className = "lh-badge badge-slate";
             }
         }
 
         if (STATE.isWaking) {
             srcDot.style.background = "var(--hybrid-blue)";
-            srcText.textContent = "Đang tìm cụm Docker trên máy bàn...";
+            srcText.textContent = "Đang tìm cụm Docker...";
             healthDot.style.background = "#94A3B8";
             healthText.textContent = "Đang kiểm tra";
-            sbSummary.innerHTML = `<span style="color:#1D4ED8;font-weight:600;">● Đang kiểm tra kết nối...</span> Tìm cổng localhost:8000 hoặc đường hầm Cloudflare của máy bàn.`;
+            sbSummary.innerHTML = `<span style="color:#1D4ED8;font-weight:600;">● Đang kiểm tra kết nối...</span> Tìm cổng localhost:8000 hoặc đường hầm Cloudflare.`;
         } else if (STATE.isLive) {
             srcDot.style.background = "var(--up-green)";
-            srcText.textContent = "Hệ thống Lambda Đang Chạy · Máy bàn";
+            srcText.textContent = "Hệ thống Lambda · Đang hoạt động";
             const st = String(STATE.systemStatus?.status || "ok").toLowerCase();
             healthDot.style.background = (st === "ok" || st === "healthy") ? "var(--up-green)" : "var(--provisional-amber)";
             healthText.textContent = (st === "ok" || st === "healthy") ? "Cụm Docker ổn định" : "Hoạt động một phần";
-            sbSummary.innerHTML = `<span style="color:#057A4B;font-weight:600;">● Cụm máy bàn đang bật:</span> Đọc số liệu thật từ Kafka, Spark Streaming, Iceberg &amp; ClickHouse.`;
+            sbSummary.innerHTML = `<span style="color:#057A4B;font-weight:600;">● Hệ thống đang bật:</span> Đọc số liệu thật từ Kafka, Spark Streaming, Iceberg &amp; ClickHouse.`;
             if (reconSub) {
-                reconSub.textContent = "Đối soát thực tế từng cửa sổ 1 phút giữa nến tạm tính từ Spark Streaming và nến chuẩn từ Spark Batch trên máy bàn.";
+                reconSub.textContent = "Đối soát thực tế từng cửa sổ 1 phút giữa nến tạm tính từ Spark Streaming và nến chuẩn từ Spark Batch.";
             }
         } else {
             srcDot.style.background = "#94A3B8";
             srcText.textContent = "Hệ thống chưa bật · Để trống dữ liệu";
             healthDot.style.background = "#94A3B8";
-            healthText.textContent = "Máy bàn đang tắt";
-            sbSummary.innerHTML = `<span style="color:#64748B;font-weight:600;">● Máy bàn chưa bật:</span> Không có dữ liệu hiển thị. Khởi động cụm Docker trên máy bàn để bắt đầu.`;
+            healthText.textContent = "Hệ thống đang tắt";
+            sbSummary.innerHTML = `<span style="color:#64748B;font-weight:600;">● Hệ thống chưa bật:</span> Không có dữ liệu hiển thị. Khởi động cụm Docker để bắt đầu.`;
             if (reconSub) {
-                reconSub.textContent = "Hệ thống máy bàn đang tắt — toàn bộ bảng đối soát để trống.";
+                reconSub.textContent = "Hệ thống đang tắt — toàn bộ bảng đối soát để trống.";
             }
         }
         return;
@@ -785,7 +785,7 @@ function renderWatermarkBar() {
         document.getElementById("wm-bar-speed").style.width = "0%";
         document.getElementById("wm-candle-split").textContent = "-- nến chuẩn · -- nến tạm tính";
         document.getElementById("wm-time-clock").textContent = "--:--:--";
-        document.getElementById("wm-time-date").textContent = "Máy bàn đang tắt";
+        document.getElementById("wm-time-date").textContent = "Hệ thống đang tắt";
         document.getElementById("wm-lag-value").textContent = "--";
         const driftEl = document.getElementById("wm-drift-value");
         driftEl.textContent = "--";
@@ -900,7 +900,7 @@ function renderMainCandlestickChart() {
     if (!el) return;
     if (!rows.length) {
         const msg = (PAGE_MODE === "docker" && !STATE.isLive)
-            ? "Hệ thống Lambda trên máy bàn chưa bật — Không có dữ liệu biểu đồ"
+            ? "Hệ thống Lambda chưa bật — Không có dữ liệu biểu đồ"
             : "Đã kết nối máy chủ — Chưa có cây nến nào trong khung thời gian này";
         renderEmptyPlot(el, msg, 34);
         return;
@@ -1134,7 +1134,7 @@ function renderReconciliationTab() {
             renderEmptyPlot(
                 chartEl,
                 PAGE_MODE === "docker" && !STATE.isLive
-                    ? "Hệ thống máy bàn chưa bật — Chưa có đường VWAP đối chiếu"
+                    ? "Hệ thống chưa bật — Chưa có đường VWAP đối chiếu"
                     : "Chưa có cửa sổ đối chiếu trong khung thời gian này",
                 24
             );
@@ -1568,7 +1568,7 @@ function renderDataQualityTab() {
 
     if (!STATE.isLive && PAGE_MODE === "docker") {
         bannerDot.style.background = "#94A3B8";
-        bannerText.textContent = "Hệ thống máy bàn chưa bật — Không có dữ liệu khu vực cách ly.";
+        bannerText.textContent = "Hệ thống chưa bật — Không có dữ liệu khu vực cách ly.";
         countBadge.textContent = "--";
         countBadge.className = "lh-badge badge-slate lh-num";
     } else if (STATE.isLive && items.length === 0) {
@@ -1613,8 +1613,8 @@ function renderDataQualityTab() {
 
     if (STATE.activeTab === "dq") {
         if (PAGE_MODE === "docker" && !STATE.isLive) {
-            renderEmptyPlot(document.getElementById("dq-reason-chart"), "Máy bàn đang tắt", 16);
-            renderEmptyPlot(document.getElementById("dq-symbol-chart"), "Máy bàn đang tắt", 16);
+            renderEmptyPlot(document.getElementById("dq-reason-chart"), "Hệ thống đang tắt", 16);
+            renderEmptyPlot(document.getElementById("dq-symbol-chart"), "Hệ thống đang tắt", 16);
             return;
         }
         const byReason = {};
@@ -1692,7 +1692,7 @@ function statusVisual(raw) {
         return { text: "CẢNH BÁO CHẬM", color: "var(--provisional-amber)" };
     }
     if (s === "machine_off") {
-        return { text: "CHƯA BẬT MÁY BÀN", color: "#94A3B8" };
+        return { text: "CHƯA BẬT HỆ THỐNG", color: "#94A3B8" };
     }
     if (s === "not_deployed") {
         return { text: "KHÔNG TRIỂN KHAI", color: "#64748B" };

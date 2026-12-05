@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Hệ thống Lambda (Máy bàn) · Lambda Lakehouse</title>
+    <title>Hệ thống Lambda · Lambda Lakehouse</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -26,7 +26,7 @@
                     </div>
                     <div>
                         <div class="font-bold text-[14px] text-slate-900 leading-tight">Lambda Lakehouse</div>
-                        <div class="text-[11.5px] text-slate-500">Cụm máy bàn Docker</div>
+                        <div class="text-[11.5px] text-slate-500">Market data platform</div>
                     </div>
                 </div>
                 <button class="lg:hidden text-slate-400 hover:text-slate-700 p-1" onclick="toggleSidebar(false)" aria-label="Đóng thanh bên">
@@ -38,11 +38,11 @@
             <nav class="lh-sb-section space-y-1" aria-label="Điều hướng trang">
                 <a href="./index.html" class="lh-nav-link">
                     <span>🌐</span>
-                    <span>Cloud 24/7 (Trực tuyến)</span>
+                    <span>Cloud 24/7</span>
                 </a>
                 <a href="./lambda.html" class="lh-nav-link active">
                     <span>🖥️</span>
-                    <span>Hệ thống Lambda (Máy bàn)</span>
+                    <span>Hệ thống Lambda</span>
                 </a>
                 <a href="./explore.html" class="lh-nav-link">
                     <span>🔎</span>
@@ -96,7 +96,7 @@
             <!-- Docker Serving API Connection -->
             <div class="lh-sb-section">
                 <div class="flex items-center justify-between mb-2">
-                    <label class="lh-sb-label mb-0" for="api-url-input">Kết nối cụm máy bàn</label>
+                    <label class="lh-sb-label mb-0" for="api-url-input">Kết nối máy chủ</label>
                     <span id="conn-auto-badge" class="lh-badge badge-slate">Đang dò</span>
                 </div>
                 <div class="flex items-center justify-between mb-2.5 text-[12.5px] text-slate-700">
@@ -111,7 +111,7 @@
                     <button type="button" id="btn-save-api" class="lh-btn flex-1">Kết nối địa chỉ này</button>
                 </div>
                 <p id="sidebar-conn-note" class="text-[11.5px] text-slate-500 mt-2 leading-snug">
-                    Trang này chỉ kết nối vào cụm Docker trên máy bàn. Khi máy bàn tắt, toàn bộ dữ liệu để trống để đối chiếu trung thực.
+                    Trang này chỉ kết nối vào cụm Docker Lambda. Khi hệ thống tắt, toàn bộ dữ liệu để trống để đối chiếu trung thực.
                 </p>
             </div>
 
@@ -139,7 +139,7 @@
 
             <!-- Sidebar Footer Info -->
             <div class="mt-auto p-4 text-[11.5px] text-slate-400 leading-relaxed">
-                <div class="font-medium text-slate-600 mb-0.5">Trạng thái máy bàn</div>
+                <div class="font-medium text-slate-600 mb-0.5">Trạng thái vận hành</div>
                 <div id="sidebar-mode-summary">Đang kiểm tra kết nối cụm Docker...</div>
             </div>
         </aside>
@@ -153,14 +153,14 @@
                         ☰
                     </button>
                     <div>
-                        <h1 class="text-[18px] font-bold text-slate-900 tracking-tight leading-snug">Hệ thống Lambda · Cụm Máy Bàn Docker</h1>
+                        <h1 class="text-[18px] font-bold text-slate-900 tracking-tight leading-snug">Hệ thống Lambda</h1>
                         <p class="text-[12.5px] text-slate-500">Dữ liệu thực tế từ Kafka · Spark Streaming · Apache Iceberg · ClickHouse &amp; Redis</p>
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <a href="./index.html" class="lh-btn !py-1 !px-2.5 text-[12px]">
                         <span>🌐</span>
-                        <span>Sang bản Cloud 24/7</span>
+                        <span>Cloud 24/7</span>
                     </a>
                     <a href="./explore.html" class="lh-btn !py-1 !px-2.5 text-[12px]">
                         <span>🔎</span>
@@ -168,7 +168,7 @@
                     </a>
                     <span id="chip-source" class="lh-chip">
                         <span id="chip-source-dot" class="lh-dot" style="background:#94A3B8;"></span>
-                        <span id="chip-source-text">Đang kiểm tra máy bàn...</span>
+                        <span id="chip-source-text">Đang kiểm tra hệ thống...</span>
                     </span>
                     <span id="chip-health" class="lh-chip">
                         <span id="chip-health-dot" class="lh-dot" style="background:#94A3B8;"></span>
@@ -184,9 +184,9 @@
                     <div class="flex items-start gap-3">
                         <span class="w-3 h-3 rounded-full mt-1.5 flex-shrink-0" style="background:#94A3B8;"></span>
                         <div>
-                            <div class="font-bold text-[14.5px] text-slate-800">Hệ thống Lambda trên máy bàn hiện chưa bật</div>
+                            <div class="font-bold text-[14.5px] text-slate-800">Hệ thống Lambda hiện chưa bật</div>
                             <p class="text-[12.5px] text-slate-600 mt-0.5 leading-relaxed">
-                                Trang này chỉ hiển thị số liệu thực từ cụm máy trạm của bạn (không dùng dữ liệu mô phỏng). Hãy khởi động hệ thống trên máy bàn để bắt đầu thu thập và đối soát, hoặc mở trang <a href="./index.html" class="text-blue-600 font-semibold underline">Cloud 24/7</a> ở tab bên cạnh để đối chiếu trực tiếp.
+                                Trang này chỉ hiển thị số liệu thực từ cụm xử lý Lambda (không dùng dữ liệu mô phỏng). Hãy khởi động hệ thống để bắt đầu thu thập và đối soát, hoặc mở trang <a href="./index.html" class="text-blue-600 font-semibold underline">Cloud 24/7</a> ở tab bên cạnh để đối chiếu trực tiếp.
                             </p>
                         </div>
                     </div>
@@ -316,7 +316,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h3 class="text-[15px] font-bold text-slate-900">Đối soát luồng Thời gian thực (Spark Streaming) và luồng Lô (Spark Batch)</h3>
-                        <p id="recon-mode-subtitle" class="text-[12.5px] text-slate-500">So sánh thực tế từng cửa sổ 1 phút giữa ClickHouse speed_agg và batch_agg trên cụm máy bàn.</p>
+                        <p id="recon-mode-subtitle" class="text-[12.5px] text-slate-500">So sánh thực tế từng cửa sổ 1 phút giữa ClickHouse speed_agg và batch_agg.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <select id="recon-status-filter" class="lh-select !w-auto">
@@ -382,7 +382,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h3 class="text-[15px] font-bold text-slate-900">Báo cáo Thực nghiệm Hiệu năng &amp; Độ chính xác</h3>
-                        <p class="text-[12.5px] text-slate-500">Giám sát trực tiếp trên cụm máy bàn Docker và số liệu thực nghiệm chính thức của khóa luận.</p>
+                        <p class="text-[12.5px] text-slate-500">Giám sát trực tiếp trên cụm Docker và số liệu thực nghiệm chính thức của khóa luận.</p>
                     </div>
                     <div class="flex flex-wrap gap-1.5" id="bench-subnav">
                         <button type="button" class="lh-subpill active" data-bm="hourly">Giám sát mỗi giờ (Docker)</button>
@@ -398,7 +398,7 @@
                         <div class="flex items-center gap-2.5">
                             <span id="hm-status-dot" class="lh-dot" style="background:#94A3B8;"></span>
                             <div>
-                                <div id="hm-banner-title" class="text-[13px] font-semibold text-slate-900">Giám sát hiệu năng &amp; chẩn đoán trực tiếp trên cụm Docker máy bàn</div>
+                                <div id="hm-banner-title" class="text-[13px] font-semibold text-slate-900">Giám sát hiệu năng &amp; chẩn đoán trực tiếp trên cụm Docker</div>
                                 <div id="hm-banner-desc" class="text-[11.5px] text-slate-500">Chỉ hiển thị các lần đo thực hiện trên hệ thống Lambda đầy đủ (ClickHouse + Spark + Kafka).</div>
                             </div>
                         </div>
@@ -601,7 +601,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h3 class="text-[15px] font-bold text-slate-900">Giám sát Chất lượng Dữ liệu &amp; Khu vực Cách ly</h3>
-                        <p class="text-[12.5px] text-slate-500">Các bản ghi giao dịch lỗi bị chặn thực tế trong bảng cách ly của ClickHouse trên máy bàn.</p>
+                        <p class="text-[12.5px] text-slate-500">Các bản ghi giao dịch lỗi bị chặn thực tế trong bảng cách ly của ClickHouse.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <select id="dq-reason-filter" class="lh-select !w-auto">
@@ -617,7 +617,7 @@
                 <div id="dq-banner" class="lh-card p-3.5 flex items-center justify-between gap-3">
                     <div class="flex items-center gap-2.5">
                         <span id="dq-banner-dot" class="lh-dot" style="background:#94A3B8;"></span>
-                        <span id="dq-banner-text" class="text-[13px] font-medium text-slate-800">Chưa kết nối cụm máy bàn...</span>
+                        <span id="dq-banner-text" class="text-[13px] font-medium text-slate-800">Chưa kết nối hệ thống...</span>
                     </div>
                     <span id="dq-count-badge" class="lh-badge badge-slate lh-num">--</span>
                 </div>
@@ -654,7 +654,7 @@
             <section id="tab-system" class="tab-panel hidden space-y-4">
                 <div>
                     <h3 class="text-[15px] font-bold text-slate-900">Tình trạng Kết nối Dịch vụ Docker &amp; Cảnh báo Chủ động</h3>
-                    <p class="text-[12.5px] text-slate-500">Kiểm tra kết nối TCP thực tế tới ClickHouse, Redis, Kafka trên máy bàn.</p>
+                    <p class="text-[12.5px] text-slate-500">Kiểm tra kết nối TCP thực tế tới ClickHouse, Redis và Kafka.</p>
                 </div>
 
                 <div class="lh-grid-box" style="grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));" id="sys-services-grid"></div>
@@ -714,7 +714,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h3 class="text-[15px] font-bold text-slate-900">Phát hiện Cửa sổ Biến động Giá Mạnh</h3>
-                        <p class="text-[12.5px] text-slate-500">Các cây nến 1 phút được gắn cờ đột biến thực tế từ cụm xử lý trên máy bàn.</p>
+                        <p class="text-[12.5px] text-slate-500">Các cây nến 1 phút được gắn cờ đột biến thực tế từ cụm xử lý Lambda.</p>
                     </div>
                     <span id="spike-count-badge" class="lh-badge badge-slate lh-num">0 điểm biến động</span>
                 </div>
@@ -743,7 +743,7 @@
             <!-- ==================== TAB 6: MÔ HÌNH VẬN HÀNH ==================== -->
             <section id="tab-arch" class="tab-panel hidden space-y-4">
                 <div>
-                    <h3 class="text-[15px] font-bold text-slate-900">Nguyên lý Phục vụ Truy vấn &amp; Chuẩn hóa Dữ liệu trên Cụm Máy Bàn</h3>
+                    <h3 class="text-[15px] font-bold text-slate-900">Nguyên lý Phục vụ Truy vấn &amp; Chuẩn hóa Dữ liệu</h3>
                     <p class="text-[12.5px] text-slate-500">Luồng xử lý đầy đủ từ Apache Kafka → Spark Structured Streaming &amp; Spark Batch → Apache Iceberg → ClickHouse &amp; Redis.</p>
                 </div>
 
