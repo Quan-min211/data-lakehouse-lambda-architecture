@@ -1,0 +1,77 @@
+== date
+Mon Dec  7 05:38:06 UTC 2026
+== docker version
+client 27.3.1 / server 27.3.1
+== docker info mem/cpu
+NCPU=16 MemTotal=8133099520 OS=Docker Desktop Kernel=5.15.167.4-microsoft-standard-WSL2
+== wsl
+WSL version: 2.4.11.0
+Kernel version: 5.15.167.4-1
+WSLg version: 1.0.65
+MSRDC version: 1.2.5716
+Direct3D version: 1.611.1-81528511
+DXCore version: 10.0.26100.1-240331-1435.ge-release
+Windows version: 10.0.26300.9974
+== .wslconfig
+(khong co .wslconfig)
+== containers
+lakehouse-dagster	Up 34 seconds
+lakehouse-spark-thrift	Up 51 seconds (healthy)
+lakehouse-streamlit	Up 35 seconds
+lakehouse-speed-layer	Up 34 seconds
+lakehouse-fastapi	Up 37 seconds
+lakehouse-clickhouse	Up 59 seconds (healthy)
+lakehouse-spark-worker	Up 57 seconds
+lakehouse-batch-pipeline	Up 50 seconds
+lakehouse-spark-master	Up 59 seconds
+lakehouse-iceberg-rest	Up 52 seconds
+lakehouse-minio	Up 59 seconds (healthy)
+lakehouse-redis	Up 59 seconds (healthy)
+lakehouse-kafka	Up 59 seconds (healthy)
+== docker stats
+lakehouse-dagster	13.08%	791.5MiB / 1GiB
+lakehouse-spark-thrift	0.14%	493.8MiB / 6GiB
+lakehouse-streamlit	0.00%	93.04MiB / 512MiB
+lakehouse-speed-layer	0.33%	484.7MiB / 2GiB
+lakehouse-fastapi	4.01%	61.66MiB / 512MiB
+lakehouse-clickhouse	4.26%	447.2MiB / 1.465GiB
+lakehouse-spark-worker	0.08%	257MiB / 4GiB
+lakehouse-batch-pipeline	110.03%	1.925GiB / 3GiB
+lakehouse-spark-master	0.08%	216.1MiB / 768MiB
+lakehouse-iceberg-rest	0.09%	74.2MiB / 512MiB
+lakehouse-minio	0.08%	82.24MiB / 768MiB
+lakehouse-redis	0.13%	10.63MiB / 384MiB
+lakehouse-kafka	5.46%	367.1MiB / 1GiB
+== git
+d8a17870e89f15bafa03637454f582f5ae5b47b4
+?? results/logs/rq1_rerun_20261207/
+?? thesis_workspace/de_cuong_chi_tiet_tieu_luan.md
+== truoc khi do (sau khi batch-pipeline xong, dagster tam dung)
+Mon Dec  7 05:39:54 UTC 2026
+lakehouse-spark-thrift	0.19%	370.9MiB / 6GiB
+lakehouse-streamlit	0.00%	85.41MiB / 512MiB
+lakehouse-speed-layer	1.70%	433.4MiB / 2GiB
+lakehouse-fastapi	4.97%	57.1MiB / 512MiB
+lakehouse-clickhouse	6.25%	393.4MiB / 1.465GiB
+lakehouse-spark-worker	0.09%	171.8MiB / 4GiB
+lakehouse-spark-master	0.08%	185.6MiB / 768MiB
+lakehouse-iceberg-rest	0.10%	132.4MiB / 512MiB
+lakehouse-minio	0.00%	127.3MiB / 768MiB
+lakehouse-redis	0.15%	9.777MiB / 384MiB
+lakehouse-kafka	1.88%	528.3MiB / 1GiB
+== ghi chu: lan goi dau tien dung nham Python 3.12 (thieu pydantic), loi ImportError truoc khi do, khong ghi dong nao. Chay lai bang Python 3.10.
+Python 3.10.11
+== truoc khi do
+Mon Dec  7 05:40:22 UTC 2026
+lakehouse-spark-thrift	3.68%	374.9MiB / 6GiB
+lakehouse-streamlit	0.00%	85.79MiB / 512MiB
+lakehouse-speed-layer	0.36%	433.7MiB / 2GiB
+lakehouse-fastapi	5.26%	59.68MiB / 512MiB
+lakehouse-clickhouse	5.58%	401.7MiB / 1.465GiB
+lakehouse-spark-worker	0.14%	173MiB / 4GiB
+lakehouse-spark-master	0.11%	185.7MiB / 768MiB
+lakehouse-iceberg-rest	0.12%	132.3MiB / 512MiB
+lakehouse-minio	0.09%	133.1MiB / 768MiB
+lakehouse-redis	0.17%	9.93MiB / 384MiB
+lakehouse-kafka	3.78%	529.3MiB / 1GiB
+== sau khi do: Mon Dec  7 05:42:55 UTC 2026

@@ -4,13 +4,13 @@
 # Install: pip install -r requirements.txt
 
 # --- Core Data Processing ---
-pyspark>=3.5.0
+pyspark==3.5.9
 pandas>=2.0.0
 pyarrow>=14.0.0
 numpy>=1.26.0
 
 # --- Kafka ---
-kafka-python>=2.0.2
+kafka-python==2.0.2
 websocket-client>=1.7.0
 
 # --- Apache Iceberg ---
