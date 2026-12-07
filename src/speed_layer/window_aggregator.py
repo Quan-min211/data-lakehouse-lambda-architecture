@@ -53,8 +53,8 @@ class WindowAggregator:
         self,
         watermark_duration: str = "1 minute",
         window_duration: str = "1 minute",
-        spike_threshold: float = 0.02,
-        volatility_threshold: float = 0.03,
+        spike_threshold: float = SpikeDetector.DEFAULT_PRICE_CHANGE_THRESHOLD,
+        volatility_threshold: float = SpikeDetector.DEFAULT_RANGE_THRESHOLD,
     ):
         self.watermark_duration = watermark_duration
         self.window_duration = window_duration
