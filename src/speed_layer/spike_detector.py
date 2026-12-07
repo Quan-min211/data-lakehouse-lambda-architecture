@@ -54,7 +54,7 @@ class SpikeDetector:
         Tra ve bieu thuc Spark Column tinh toan cot 'is_spike' (0 hoac 1).
         PySpark duoc import lazy khi ham nay duoc goi (can Spark Session dang chay).
         """
-        from pyspark.sql import functions as F  # lazy import
+        from pyspark.sql import functions as F  
 
         price_change_cond = (
             F.abs(F.col("close_price") - F.col("open_price")) / F.col("open_price")
