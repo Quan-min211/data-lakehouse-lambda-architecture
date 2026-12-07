@@ -11,7 +11,7 @@
     <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
     <link rel="stylesheet" href="./styles.css" />
 </head>
-<body>
+<body data-page-mode="cloud">
     <!-- Mobile Backdrop -->
     <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/30 z-30 hidden lg:hidden" onclick="toggleSidebar(false)"></div>
 
@@ -33,6 +33,22 @@
                     ✕
                 </button>
             </div>
+
+            <!-- Page Navigation -->
+            <nav class="lh-sb-section space-y-1" aria-label="Điều hướng trang">
+                <a href="./index.html" class="lh-nav-link active">
+                    <span>🌐</span>
+                    <span>Cloud 24/7</span>
+                </a>
+                <a href="./lambda.html" class="lh-nav-link">
+                    <span>🖥️</span>
+                    <span>Hệ thống Lambda</span>
+                </a>
+                <a href="./explore.html" class="lh-nav-link">
+                    <span>🔎</span>
+                    <span>Tra cứu &amp; So sánh</span>
+                </a>
+            </nav>
 
             <!-- Instrument Selector -->
             <div class="lh-sb-section">
@@ -79,13 +95,16 @@
 
             <!-- Serving API Connection -->
             <div class="lh-sb-section">
-                <label class="lh-sb-label" for="api-url-input">Kết nối máy chủ (Serving API)</label>
-                <input id="api-url-input" type="text" class="lh-input mb-2" placeholder="http://localhost:8000" value="http://localhost:8000" />
+                <div class="flex items-center justify-between mb-2">
+                    <label class="lh-sb-label mb-0" for="api-url-input">Máy chủ Cloud 24/7</label>
+                    <span id="conn-auto-badge" class="lh-badge badge-blue">Render 24/7</span>
+                </div>
+                <input id="api-url-input" type="text" class="lh-input mb-2" placeholder="https://lambda-lakehouse-api.onrender.com" value="https://lambda-lakehouse-api.onrender.com" />
                 <div class="flex gap-2">
-                    <button type="button" id="btn-save-api" class="lh-btn flex-1">Áp dụng & Truy vấn</button>
+                    <button type="button" id="btn-save-api" class="lh-btn flex-1">Áp dụng địa chỉ</button>
                 </div>
                 <p id="sidebar-conn-note" class="text-[11.5px] text-slate-500 mt-2 leading-snug">
-                    Tự động kết nối máy chủ khi bật, hoặc chuyển sang dữ liệu mẫu khi máy chủ nghỉ.
+                    Trang này chạy độc lập 24/24 trên Cloud. Muốn xem số liệu từ cụm xử lý thực tế, hãy chuyển sang trang <strong>Hệ thống Lambda</strong>.
                 </p>
             </div>
 
@@ -132,6 +151,14 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                    <a href="./lambda.html" class="lh-btn !py-1 !px-2.5 text-[12px]">
+                        <span>🖥️</span>
+                        <span>Hệ thống Lambda</span>
+                    </a>
+                    <a href="./explore.html" class="lh-btn !py-1 !px-2.5 text-[12px]">
+                        <span>🔎</span>
+                        <span>Tra cứu &amp; So sánh</span>
+                    </a>
                     <span id="chip-source" class="lh-chip">
                         <span id="chip-source-dot" class="lh-dot" style="background:#D97706;"></span>
                         <span id="chip-source-text">Đang kiểm tra...</span>
@@ -267,7 +294,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h3 class="text-[15px] font-bold text-slate-900">Đối soát luồng Thời gian thực và luồng Lô chuẩn tắc</h3>
-                        <p class="text-[12.5px] text-slate-500">So sánh từng cửa sổ 1 phút giữa kết quả tính nhanh và kết quả chuẩn sau khi chốt sổ.</p>
+                        <p id="recon-mode-subtitle" class="text-[12.5px] text-slate-500">So sánh từng cửa sổ 1 phút giữa kết quả tính nhanh và kết quả chuẩn sau khi chốt sổ.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <select id="recon-status-filter" class="lh-select !w-auto">
@@ -339,15 +366,99 @@
                         <p class="text-[12.5px] text-slate-500">Số liệu đo kiểm thực tế trên tập dữ liệu 1,275,230 giao dịch tiền mã hóa.</p>
                     </div>
                     <div class="flex flex-wrap gap-1.5" id="bench-subnav">
-                        <button type="button" class="lh-subpill active" data-bm="overview">Tổng quan</button>
+                        <button type="button" class="lh-subpill active" data-bm="hourly">Giám sát mỗi giờ</button>
+                        <button type="button" class="lh-subpill" data-bm="overview">Tổng quan thực nghiệm</button>
                         <button type="button" class="lh-subpill" data-bm="bm1">BM1 · Độ trễ truy vấn</button>
                         <button type="button" class="lh-subpill" data-bm="bm2">BM2 · Độ chính xác đối soát</button>
                         <button type="button" class="lh-subpill" data-bm="bm3">BM3 · Tối ưu tệp lưu trữ</button>
                     </div>
                 </div>
 
+                <!-- Sub-view: Hourly Live Benchmark & Diagnostics -->
+                <div id="bm-view-hourly" class="bm-subview space-y-4">
+                    <div class="lh-card p-3.5 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5">
+                            <span id="hm-status-dot" class="lh-dot" style="background:var(--up-green);"></span>
+                            <div>
+                                <div id="hm-banner-title" class="text-[13px] font-semibold text-slate-900">Giám sát hiệu năng & chẩn đoán dữ liệu định kỳ (mỗi 1 giờ)</div>
+                                <div id="hm-banner-desc" class="text-[11.5px] text-slate-500">Tự động đo độ trễ 3 trường hợp (BM1), sai lệch đối soát (BM2) và kiểm tra tính toàn vẹn chuỗi nến 1 phút.</div>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="hm-hours-select" class="lh-select !w-auto">
+                                <option value="24">24 giờ qua</option>
+                                <option value="48" selected>48 giờ qua</option>
+                                <option value="168">7 ngày qua</option>
+                            </select>
+                            <button type="button" id="btn-run-monitor-now" class="lh-btn lh-btn-primary">
+                                <span>⚡</span>
+                                <span id="btn-run-monitor-label">Đo & Chẩn đoán ngay</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 4 Diagnostic KPI Cards -->
+                    <div class="lh-grid-box" style="grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));">
+                        <div class="lh-cell">
+                            <div class="lh-cell-label">Lần chẩn đoán gần nhất</div>
+                            <div id="hm-kpi-status" class="lh-cell-value">--</div>
+                            <div id="hm-kpi-source" class="lh-cell-note">Chưa có bản ghi đo</div>
+                        </div>
+                        <div class="lh-cell">
+                            <div class="lh-cell-label">Độ trễ P50 · 3 trường hợp (BM1)</div>
+                            <div id="hm-kpi-latency" class="lh-cell-value lh-num" style="color:var(--hybrid-blue);">--</div>
+                            <div id="hm-kpi-latency-note" class="lh-cell-note">Lịch sử · Tức thời · Kết hợp</div>
+                        </div>
+                        <div class="lh-cell">
+                            <div class="lh-cell-label">Đối soát 60 phút qua (BM2)</div>
+                            <div id="hm-kpi-recon" class="lh-cell-value lh-num" style="color:var(--up-green);">--</div>
+                            <div id="hm-kpi-recon-note" class="lh-cell-note">Tỷ lệ chốt sổ & chênh lệch VWAP</div>
+                        </div>
+                        <div class="lh-cell">
+                            <div class="lh-cell-label">Toàn vẹn chuỗi dữ liệu</div>
+                            <div id="hm-kpi-dq" class="lh-cell-value lh-num">--</div>
+                            <div id="hm-kpi-dq-note" class="lh-cell-note">Phút thiếu · Trễ mốc W · Nến lỗi</div>
+                        </div>
+                    </div>
+
+                    <!-- 2 Trend Charts -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div class="lh-card p-4">
+                            <div class="text-[13.5px] font-semibold text-slate-800 mb-2">Xu hướng Độ trễ Truy vấn P50 qua các lần đo (ms)</div>
+                            <div id="hm-latency-chart" class="w-full" style="height: 250px;"></div>
+                        </div>
+                        <div class="lh-card p-4">
+                            <div class="text-[13.5px] font-semibold text-slate-800 mb-2">Xu hướng Độ bao phủ Đối soát (%) & Trễ Mốc Chốt Sổ (phút)</div>
+                            <div id="hm-dq-chart" class="w-full" style="height: 250px;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Hourly Runs Table -->
+                    <div class="lh-table-wrap">
+                        <table class="lh-table lh-num">
+                            <thead>
+                                <tr>
+                                    <th>Thời điểm đo (UTC)</th>
+                                    <th>Chế độ đo</th>
+                                    <th>Cặp tiền</th>
+                                    <th class="text-right">Lịch sử P50</th>
+                                    <th class="text-right">Tức thời P50</th>
+                                    <th class="text-right">Kết hợp P50 / P95</th>
+                                    <th class="text-right">Đối soát (%)</th>
+                                    <th class="text-right">|ΔVWAP| TB</th>
+                                    <th class="text-right">Phút thiếu</th>
+                                    <th class="text-right">Trễ mốc W</th>
+                                    <th class="text-right">Nến lỗi</th>
+                                    <th>Chẩn đoán</th>
+                                </tr>
+                            </thead>
+                            <tbody id="hm-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
                 <!-- Sub-view: Overview -->
-                <div id="bm-view-overview" class="bm-subview space-y-4">
+                <div id="bm-view-overview" class="bm-subview hidden space-y-4">
                     <div class="lh-grid-box" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
                         <div class="lh-cell">
                             <div class="lh-cell-label">Độ trễ truy vấn trung vị (P50)</div>

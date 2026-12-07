@@ -12,6 +12,8 @@ Cung cấp các endpoint:
 import json
 import os
 import socket
+import threading
+import time
 from datetime import datetime, timezone, timedelta
 from typing import Optional, List, Dict, Any
 
@@ -364,4 +366,220 @@ def get_dq_quarantine(
         "count": result["count"],
         "records": result["records"],
         "queried_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+@app.get("/api/runtime/endpoint", tags=["System"])
+def get_runtime_endpoint():
+    """
+    Trả về link Serving API của cụm Docker ở máy nhà (nếu đang bật Tunnel và heartbeat còn hạn),
+    để Web tự chuyển sang chế độ Lambda đầy đủ. Hàm đồng bộ để FastAPI chạy trong threadpool.
+    """
+    from src.utils import tidb_client
+
+    docker = tidb_client.get_active_endpoint() if tidb_client.is_configured() else None
+    return {
+        "self_mode": "tidb_cloud" if _cloud_backend is not None else "local_lakehouse",
+        "docker": docker,
+        "queried_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+def _read_monitor_csv(hours: int, symbol: Optional[str]) -> List[Dict[str, Any]]:
+    """Đọc lịch sử giám sát từ CSV cục bộ (fallback khi không có TiDB)."""
+    import csv
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[2] / "results" / "logs" / "bench_hourly_monitor.csv"
+    if not path.exists():
+        return []
+    since = datetime.now(timezone.utc) - timedelta(hours=max(1, hours))
+    rows: List[Dict[str, Any]] = []
+    with path.open("r", encoding="utf-8") as handle:
+        for raw in csv.DictReader(handle):
+            try:
+                measured = datetime.fromisoformat(str(raw.get("measured_at", "")).replace("Z", "+00:00"))
+            except ValueError:
+                continue
+            if measured.tzinfo is None:
+                measured = measured.replace(tzinfo=timezone.utc)
+            if measured < since:
+                continue
+            if symbol and str(raw.get("symbol", "")).upper() != symbol.upper():
+                continue
+            item: Dict[str, Any] = {}
+            for key, val in raw.items():
+                if val in (None, ""):
+                    item[key] = None
+                    continue
+                try:
+                    item[key] = float(val) if key.startswith(("bm1_", "bm2_", "dq_")) else val
+                except ValueError:
+                    item[key] = val
+            rows.append(item)
+    rows.sort(key=lambda r: r.get("measured_at") or "", reverse=True)
+    return rows[:500]
+
+
+_MONITOR_LOCK = threading.Lock()
+_LAST_AUTO_MONITOR_MONO: float = 0.0
+
+
+def _execute_in_process_monitor(runs: int = 5) -> List[Dict[str, Any]]:
+    """
+    Đo trực tiếp trên bộ AutoCorrectingQueryMerger trong tiến trình hiện tại
+    (BM1 độ trễ 3 trường hợp, BM2 đối soát, Chất lượng chuỗi nến 1 phút) và lưu vào CSV + TiDB.
+    """
+    from scripts.benchmarks.hourly_monitor import (
+        classify_status,
+        compute_dq_metrics,
+        compute_reconciliation_metrics,
+        percentile,
+        persist,
+    )
+
+    with _MONITOR_LOCK:
+        now = datetime.now(timezone.utc)
+        run_id = f"hm_{now.strftime('%Y%m%d_%H%M%S')}"
+        source_mode = "tidb_cloud" if _cloud_backend is not None else "local_lakehouse"
+
+        wm = _watermark_reader.get_watermark(layer="batch_layer")
+        if wm.tzinfo is None:
+            wm = wm.replace(tzinfo=timezone.utc)
+        lag_s = max((now - wm).total_seconds(), 0.0)
+
+        q_res = _ch_client.get_quarantine_records(limit=1000)
+        quarantine_count = int(q_res.get("count", 0)) if q_res.get("connected") else None
+
+        def _measure_case(sym: str, s_dt: datetime, e_dt: datetime) -> tuple[Optional[float], Optional[float]]:
+            if s_dt >= e_dt:
+                return None, None
+            samples: List[float] = []
+            for _ in range(max(1, runs)):
+                t0 = time.perf_counter()
+                query_merger.merge_query(symbol=sym, start_time=s_dt, end_time=e_dt)
+                samples.append((time.perf_counter() - t0) * 1000.0)
+            return percentile(samples, 50), percentile(samples, 95)
+
+        measured_rows: List[Dict[str, Any]] = []
+        for sym in ("BTCUSDT", "ETHUSDT"):
+            try:
+                # Làm nóng dữ liệu trước khi bấm giờ
+                query_merger.merge_query(symbol=sym, start_time=now - timedelta(minutes=60), end_time=now)
+            except Exception:
+                pass
+
+            hist = _measure_case(sym, wm - timedelta(minutes=30), wm)
+            real = _measure_case(sym, wm, now) if wm < now else (None, None)
+            hybrid = _measure_case(sym, now - timedelta(minutes=60), now)
+
+            try:
+                rep_objs = query_merger.get_reconciliation_report(
+                    symbol=sym,
+                    start_time=now - timedelta(minutes=60),
+                    end_time=now,
+                )
+                rep_dicts = [r.model_dump() if hasattr(r, "model_dump") else dict(r) for r in rep_objs]
+            except Exception:
+                rep_dicts = []
+
+            dq_end = now.replace(second=0, microsecond=0) - timedelta(minutes=1)
+            dq_start = dq_end - timedelta(minutes=60)
+            try:
+                dq_mkt = query_merger.merge_query(symbol=sym, start_time=dq_start, end_time=dq_end)
+                candle_dicts = [c.model_dump() if hasattr(c, "model_dump") else dict(c) for c in dq_mkt.candles]
+            except Exception:
+                candle_dicts = []
+
+            row: Dict[str, Any] = {
+                "run_id": run_id,
+                "measured_at": now.isoformat(),
+                "source_mode": source_mode,
+                "symbol": sym,
+                "watermark_time": wm.isoformat(),
+                "bm1_history_p50_ms": hist[0],
+                "bm1_history_p95_ms": hist[1],
+                "bm1_realtime_p50_ms": real[0],
+                "bm1_realtime_p95_ms": real[1],
+                "bm1_hybrid_p50_ms": hybrid[0],
+                "bm1_hybrid_p95_ms": hybrid[1],
+                "dq_watermark_lag_s": round(float(lag_s), 1),
+                "dq_quarantine_count": quarantine_count,
+            }
+            row.update(compute_reconciliation_metrics(rep_dicts))
+            row.update(compute_dq_metrics(candle_dicts, dq_start, dq_end))
+            row["overall_status"], row["notes"] = classify_status(row)
+            measured_rows.append(row)
+
+        persist(measured_rows)
+        return measured_rows
+
+
+def _is_monitor_stale(runs: List[Dict[str, Any]], max_age_seconds: float = 3600.0) -> bool:
+    """Kiểm tra đã quá 1 giờ kể từ lần đo gần nhất chưa (hoặc chưa từng đo)."""
+    if not runs:
+        return True
+    latest_str = runs[0].get("measured_at")
+    if not latest_str:
+        return True
+    try:
+        dt = datetime.fromisoformat(str(latest_str).replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return (datetime.now(timezone.utc) - dt.astimezone(timezone.utc)).total_seconds() >= max_age_seconds
+    except ValueError:
+        return True
+
+
+@app.get("/api/monitor/history", tags=["Audit & Benchmark"])
+def get_monitor_history(
+    hours: int = Query(48, ge=1, le=720, description="Số giờ lịch sử"),
+    symbol: Optional[str] = Query(None, description="Lọc theo cặp giao dịch"),
+    auto: bool = Query(False, description="Tự động chạy phép đo mới nếu chưa có hoặc đã quá 1 giờ"),
+):
+    """Lịch sử giám sát & chẩn đoán định kỳ (BM1 độ trễ, BM2 đối soát, chất lượng dữ liệu)."""
+    global _LAST_AUTO_MONITOR_MONO
+    from src.utils import tidb_client
+
+    runs = tidb_client.fetch_monitor_runs(hours=hours, symbol=symbol) if tidb_client.is_configured() else None
+    source = "tidb"
+    if runs is None:
+        runs = _read_monitor_csv(hours, symbol)
+        source = "csv" if runs else "none"
+
+    # Nếu chưa có lần đo nào hoặc lần đo gần nhất đã cách đây >= 1 giờ, tự động đo ngay!
+    now_mono = time.monotonic()
+    if auto and _is_monitor_stale(runs, max_age_seconds=3600.0) and (now_mono - _LAST_AUTO_MONITOR_MONO) >= 120.0:
+        _LAST_AUTO_MONITOR_MONO = now_mono
+        fresh_rows = _execute_in_process_monitor(runs=5)
+        if fresh_rows:
+            runs = tidb_client.fetch_monitor_runs(hours=hours, symbol=symbol) if tidb_client.is_configured() else None
+            if runs is None:
+                runs = _read_monitor_csv(hours, symbol) or fresh_rows
+                source = "csv"
+            else:
+                source = "tidb"
+
+    return {
+        "source": source,
+        "count": len(runs),
+        "runs": runs,
+        "queried_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+@app.post("/api/monitor/run", tags=["Audit & Benchmark"])
+def trigger_monitor_run(
+    runs: int = Query(5, ge=1, le=20, description="Số lần lặp đo độ trễ mỗi kịch bản"),
+):
+    """
+    Kích hoạt ngay một chu kỳ đo & chẩn đoán (BM1 + BM2 + Chất lượng dữ liệu)
+    trên chính máy chủ hiện tại và lưu vào lịch sử (CSV + TiDB Cloud).
+    """
+    measured_rows = _execute_in_process_monitor(runs=runs)
+    return {
+        "status": "ok" if measured_rows else "empty",
+        "count": len(measured_rows),
+        "rows": measured_rows,
+        "measured_at": datetime.now(timezone.utc).isoformat(),
     }
