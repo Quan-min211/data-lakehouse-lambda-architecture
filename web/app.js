@@ -653,7 +653,7 @@ function renderTopbarAndSidebarStatus() {
                 autoBadge.textContent = "Localhost:8000";
                 autoBadge.className = "lh-badge badge-green";
             } else if (STATE.isLive && STATE.resolvedRouteSource === "docker_tunnel") {
-                autoBadge.textContent = "Đường hầm sống";
+                autoBadge.textContent = "Đang hoạt động";
                 autoBadge.className = "lh-badge badge-green";
             } else {
                 autoBadge.textContent = "Chưa bật";
