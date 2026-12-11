@@ -454,9 +454,9 @@ async function resolveActiveBackendUrl() {
     try {
         const runtimeInfo = await fetchJsonWithTimeout(`${DEFAULT_RENDER_API_URL}/api/runtime/endpoint`, 12000);
         const dockerUrl = runtimeInfo?.docker?.url ? String(runtimeInfo.docker.url).replace(/\/+$/, "") : "";
-        if (dockerUrl) {
-            const tunnelHealth = await fetchJsonWithTimeout(`${dockerUrl}/health`, 4000);
-            if (tunnelHealth && tunnelHealth.status === "healthy" && tunnelHealth.mode !== "tidb_cloud") {
+        if (dockerUrl && runtimeInfo?.docker?.reachable !== false) {
+            // Runtime endpoint is health-checked server-side by Render; avoids mobile browser CORS/preflight failures.
+            if (runtimeInfo?.docker?.mode !== "tidb_cloud") {
                 STATE.apiBaseUrl = dockerUrl;
                 STATE.resolvedRouteSource = "docker_tunnel";
                 STATE.lastRouteDiscoveryMs = nowMs;

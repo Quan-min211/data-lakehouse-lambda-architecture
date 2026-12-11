@@ -14,6 +14,8 @@ import os
 import socket
 import threading
 import time
+import urllib.request
+import urllib.error
 from datetime import datetime, timezone, timedelta
 from typing import Optional, List, Dict, Any
 
@@ -378,6 +380,23 @@ def get_runtime_endpoint():
     from src.utils import tidb_client
 
     docker = tidb_client.get_active_endpoint() if tidb_client.is_configured() else None
+    if docker:
+        # Kiểm tra tunnel từ Render để client mobile không cần gọi thẳng Cloudflare
+        # (nơi preflight/CORS có thể bị chặn bởi trang cảnh báo của quick tunnel).
+        try:
+            req = urllib.request.Request(
+                f"{docker['url'].rstrip('/')}/health",
+                headers={"User-Agent": "LambdaLakehouse-EndpointCheck/1.0"},
+            )
+            with urllib.request.urlopen(req, timeout=5) as response:
+                health = json.loads(response.read().decode("utf-8"))
+            if health.get("status") != "healthy" or health.get("mode") == "tidb_cloud":
+                docker = None
+            else:
+                docker["reachable"] = True
+                docker["mode"] = health.get("mode", docker.get("mode"))
+        except Exception as exc:
+            docker = {**docker, "reachable": False, "check_error": str(exc)}
     return {
         "self_mode": "tidb_cloud" if _cloud_backend is not None else "local_lakehouse",
         "docker": docker,
