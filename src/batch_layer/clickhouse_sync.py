@@ -289,6 +289,62 @@ class ClickHouseBatchSync:
         )
         return len(data)
 
+    def count_quarantine_records(self, batch_run_id: str) -> Optional[int]:
+        """Dem so dong quarantine da ghi cho mot batch_run_id (None neu khong doc duoc)."""
+        client = self.get_client()
+        if client is None:
+            return None
+        try:
+            res = client.query(
+                f"SELECT count() FROM {self.database}.dq_quarantine WHERE batch_run_id = {{rid:String}}",
+                parameters={"rid": batch_run_id},
+            )
+            return int(res.result_rows[0][0])
+        except Exception as exc:
+            logger.warning("Khong dem duoc quarantine cua run %s: %s", batch_run_id, exc)
+            return None
+
+    def insert_quarantine_records_once(
+        self,
+        rejected: Iterable[Dict[str, Any]],
+        batch_run_id: str,
+    ) -> int:
+        """Ghi quarantine idempotent theo ``batch_run_id`` (retry khong nhan doi dong).
+
+        Neu run da co du so dong thi bo qua; neu co mot phan thi xoa roi ghi lai.
+
+        Returns:
+            So dong quarantine hien co cho run (bang ``len(rejected)`` khi thanh cong), 0 khi loi.
+        """
+        rows = list(rejected)
+        if not rows:
+            return 0
+        client = self.get_client()
+        if client is None:
+            return 0
+        try:
+            self.initialize_tables()
+        except Exception as exc:
+            logger.warning("Khong khoi tao duoc bang quarantine: %s", exc)
+            return 0
+        existing = self.count_quarantine_records(batch_run_id)
+        if existing is None:
+            return 0
+        if existing == len(rows):
+            logger.info("Quarantine run %s da ghi du %d dong -> bo qua (idempotent)", batch_run_id, existing)
+            return existing
+        if existing > 0:
+            try:
+                client.command(
+                    f"ALTER TABLE {self.database}.dq_quarantine DELETE WHERE batch_run_id = {{rid:String}} "
+                    "SETTINGS mutations_sync = 1",
+                    parameters={"rid": batch_run_id},
+                )
+            except Exception as exc:
+                logger.warning("Khong xoa duoc quarantine cu cua run %s: %s", batch_run_id, exc)
+                return 0
+        return self.insert_quarantine_records(rows, batch_run_id=batch_run_id)
+
     def get_current_watermark(self, layer: str = "batch_layer") -> Optional[datetime]:
         """Doc moc watermark lon nhat da cong bo (None neu chua co hoac khong ket noi duoc)."""
         client = self.get_client()

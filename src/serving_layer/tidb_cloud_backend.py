@@ -465,6 +465,15 @@ class TiDBCloudServingBackend:
             "candle": c,
         }
 
+    def get_available_symbols(self) -> List[str]:
+        """Return symbols with Speed candles updated in the last 30 minutes."""
+        cutoff = datetime.now(timezone.utc) - timedelta(minutes=30)
+        with self._lock:
+            return sorted(
+                symbol for symbol, candles in self._speed_mem.items()
+                if any(window_start >= cutoff for window_start in candles)
+            )
+
     def get_latest_quarantine_stats(self) -> Optional[Dict[str, Any]]:
         return None
 

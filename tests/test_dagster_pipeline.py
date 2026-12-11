@@ -24,8 +24,8 @@ class TestDagsterRepositoryDefinitions(unittest.TestCase):
     """Kiểm thử định nghĩa Dagster Repository."""
 
     def test_repository_asset_count(self):
-        """Repository phải có đủ 7 Software-Defined Assets."""
-        self.assertEqual(len(all_assets), 7)
+        """Repository phải đăng ký 7 asset legacy, Medallion và maintenance."""
+        self.assertEqual(len(all_assets), 8)
         keys = [a.key.to_user_string() for a in all_assets]
         expected_keys = [
             "bronze_crypto_trades",
@@ -34,6 +34,7 @@ class TestDagsterRepositoryDefinitions(unittest.TestCase):
             "gold_market_aggregates",
             "clickhouse_batch_sync",
             "system_watermark_sync",
+            "medallion_iceberg_batch_run",
             "iceberg_small_files_compaction",
         ]
         for ek in expected_keys:
@@ -81,11 +82,14 @@ class TestDagsterRepositoryDefinitions(unittest.TestCase):
         self.assertIn("clickhouse_quarantine_sync", get_parent_keys(assets_by_key["system_watermark_sync"]))
 
     def test_in_memory_materialization(self):
-        """Materialize 6 pipeline assets; compaction Spark duoc kiem thu tich hop rieng."""
+        """Materialize legacy assets; Medallion opt-in va compaction duoc kiem thu rieng."""
         pipeline_assets = [
             asset_def
             for asset_def in all_assets
-            if asset_def.key.to_user_string() != "iceberg_small_files_compaction"
+            if asset_def.key.to_user_string() not in {
+                "iceberg_small_files_compaction",
+                "medallion_iceberg_batch_run",
+            }
         ]
         # Mock moi I/O: truoc day test nap 1.27M ban ghi that, ghi them dong vao
         # results/logs/batch_pipeline_runs.csv va chen vao ClickHouse neu dang bat.

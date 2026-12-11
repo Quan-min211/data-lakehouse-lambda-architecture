@@ -172,6 +172,7 @@ Module chính:
 - `src/serving_layer/clickhouse_client.py`
 - `src/serving_layer/watermark_reader.py`
 - `src/serving_layer/schemas.py`
+- `src/serving_layer/tidb_cloud_backend.py` (backend Cloud cho Render + TiDB Cloud)
 
 Endpoints:
 
@@ -181,6 +182,14 @@ Endpoints:
 - `GET /api/market`
 - `GET /api/speed/latest`
 - `GET /api/reconciliation`
+- `GET /api/monitor/history`
+
+API tự chọn backend khi khởi động:
+
+- **Local/Docker:** `AutoCorrectingQueryMerger` đọc Batch/Speed từ ClickHouse, Watermark từ ClickHouse và nến mới nhất từ Redis.
+- **Cloud:** bật bằng `CLOUD_SERVING_MODE=tidb` (Render đặt `RENDER=true` tự bật). `TiDBCloudServingBackend` lấy klines từ Binance REST, giữ cache nóng theo tiến trình, và lưu nến/Watermark vào TiDB Cloud. Dữ liệu Speed trên Cloud được mô phỏng có tính xác định để trình diễn đối soát; đó không phải luồng Kafka/Spark Streaming chạy trên Docker.
+
+Cấu hình TiDB Cloud: `TIDB_HOST`, `TIDB_PORT`, `TIDB_USER`, `TIDB_PASSWORD`, `TIDB_DATABASE`, tùy chọn `TIDB_SSL_CA`. Không đưa thông tin xác thực vào mã nguồn.
 
 Query Merger dùng Batch Watermark `W`:
 
@@ -210,6 +219,7 @@ Endpoint `/api/system/status` trả trạng thái nhẹ cho demo/dashboard:
 - batch watermark hiện tại.
 - `freshness_lag_seconds` của watermark.
 - trạng thái tổng thể `ok` hoặc `degraded`.
+- Ở Cloud, dependency status phản ánh Binance và TiDB Cloud; ở Local, phản ánh ClickHouse, Kafka và Redis.
 
 Endpoint `/api/speed/latest?symbol=BTCUSDT` đọc Redis hot cache:
 
@@ -298,8 +308,9 @@ Health checks:
 
 ## 10. Current Design Notes
 
-1. ClickHouse is used for both `batch_agg` and `speed_agg` so the Serving Layer can query time ranges consistently.
-2. Redis is used as a Speed hot cache, not as the only Speed View store.
+1. In the local Lambda backend, ClickHouse is used for both `batch_agg` and `speed_agg` so the Serving Layer can query time ranges consistently. The optional Cloud demo uses separate TiDB tables and a Binance REST source.
+2. Redis is used as a Speed hot cache, not as the only Speed View store, in the local backend. The lightweight Cloud backend uses process memory for its hot cache.
 3. Iceberg is the Bronze source of truth for batch runs in Docker/Dagster strict mode.
 4. Query Merger uses half-open windows `[start, end)` to avoid boundary duplication.
-5. Batch records always win when the same `(symbol, window_start)` exists in both Batch and Speed Views.
+5. Batch records always win when the same `(symbol, window_start)` exists in both Batch and Speed Views in the local Query Merger.
+6. `web/index.html` is the Cloud frontend, `web/lambda.html` is the Docker/Lambda frontend, and `web/explore.html` is the historical multi-coin explorer.

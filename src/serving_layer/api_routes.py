@@ -14,6 +14,8 @@ import os
 import socket
 import threading
 import time
+import urllib.request
+import urllib.error
 from datetime import datetime, timezone, timedelta
 from typing import Optional, List, Dict, Any
 
@@ -295,6 +297,27 @@ def get_market_data(
     return response
 
 
+@app.get("/api/market/symbols", tags=["Market Data"])
+def get_market_symbols():
+    """Return symbols with a recent candle in the active serving backend."""
+    if _cloud_backend is not None:
+        symbols = _cloud_backend.get_available_symbols()
+        return {"symbols": symbols}
+
+    client = _ch_client.get_client()
+    if client is None:
+        return {"symbols": []}
+    try:
+        result = client.query(
+            f"SELECT symbol FROM {get_clickhouse_config().database}.speed_agg "
+            "WHERE window_start >= now() - INTERVAL 30 MINUTE "
+            "GROUP BY symbol ORDER BY symbol"
+        )
+        return {"symbols": [str(row[0]).upper() for row in result.result_rows]}
+    except Exception as exc:
+        return {"symbols": [], "error": str(exc)}
+
+
 @app.get("/api/reconciliation", response_model=List[ReconciliationDetail], tags=["Audit & Benchmark"])
 def get_reconciliation(
     symbol: str = Query("BTCUSDT", description="Cặp coin cần đối soát"),
@@ -378,6 +401,23 @@ def get_runtime_endpoint():
     from src.utils import tidb_client
 
     docker = tidb_client.get_active_endpoint() if tidb_client.is_configured() else None
+    if docker:
+        # Kiểm tra tunnel từ Render để client mobile không cần gọi thẳng Cloudflare
+        # (nơi preflight/CORS có thể bị chặn bởi trang cảnh báo của quick tunnel).
+        try:
+            req = urllib.request.Request(
+                f"{docker['url'].rstrip('/')}/health",
+                headers={"User-Agent": "LambdaLakehouse-EndpointCheck/1.0"},
+            )
+            with urllib.request.urlopen(req, timeout=5) as response:
+                health = json.loads(response.read().decode("utf-8"))
+            if health.get("status") != "healthy" or health.get("mode") == "tidb_cloud":
+                docker = None
+            else:
+                docker["reachable"] = True
+                docker["mode"] = health.get("mode", docker.get("mode"))
+        except Exception as exc:
+            docker = {**docker, "reachable": False, "check_error": str(exc)}
     return {
         "self_mode": "tidb_cloud" if _cloud_backend is not None else "local_lakehouse",
         "docker": docker,

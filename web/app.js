@@ -63,7 +63,10 @@ const STATE = {
     autoRefresh: true,
     refreshSeconds: 10,
     refreshTimer: null,
-    activeTab: "recon",
+    activeTab: "none",
+    activeStatId: "stat-vwap",
+    activeStatLabel: "Giá bình quân (VWAP)",
+    activeStatColor: "var(--hybrid-blue)",
     activeBenchSubtab: "hourly",
     monitorHours: 48,
     monitorRuns: [],
@@ -131,13 +134,21 @@ function formatLagVi(seconds) {
 function toggleSidebar(open) {
     const sb = document.getElementById("sidebar");
     const bd = document.getElementById("sidebar-backdrop");
-    if (!sb || !bd) return;
-    if (open) {
-        sb.classList.add("open");
-        bd.classList.remove("hidden");
-    } else {
-        sb.classList.remove("open");
-        bd.classList.add("hidden");
+    const layout = document.querySelector(".lh-layout");
+    if (!sb) return;
+
+    const isMobile = window.innerWidth <= 960;
+    if (isMobile) {
+        const shouldOpen = typeof open === "boolean" ? open : !sb.classList.contains("open");
+        sb.classList.toggle("open", shouldOpen);
+        if (bd) bd.classList.toggle("hidden", !shouldOpen);
+    } else if (layout) {
+        const currentlyCollapsed = layout.classList.contains("sidebar-collapsed");
+        const shouldCollapse = typeof open === "boolean" ? !open : !currentlyCollapsed;
+        layout.classList.toggle("sidebar-collapsed", shouldCollapse);
+        if (bd) bd.classList.add("hidden");
+        window.dispatchEvent(new Event("resize"));
+        setTimeout(() => window.dispatchEvent(new Event("resize")), 235);
     }
 }
 
@@ -447,7 +458,24 @@ async function resolveActiveBackendUrl() {
         return STATE.apiBaseUrl.replace(/\/+$/, "");
     }
 
-    // 1. Thử kết nối trực tiếp localhost:8000 (khi mở trình duyệt ngay trên máy bàn)
+    // 1. Ưu tiên endpoint Docker đã đăng ký trên Render/TiDB để mọi máy xem đều dùng chung tunnel.
+    try {
+        const runtimeInfo = await fetchJsonWithTimeout(`${DEFAULT_RENDER_API_URL}/api/runtime/endpoint`, 12000);
+        const dockerUrl = runtimeInfo?.docker?.url ? String(runtimeInfo.docker.url).replace(/\/+$/, "") : "";
+        if (dockerUrl && runtimeInfo?.docker?.reachable !== false) {
+            // Runtime endpoint is health-checked server-side by Render; avoids mobile browser CORS/preflight failures.
+            if (runtimeInfo?.docker?.mode !== "tidb_cloud") {
+                STATE.apiBaseUrl = dockerUrl;
+                STATE.resolvedRouteSource = "docker_tunnel";
+                STATE.lastRouteDiscoveryMs = nowMs;
+                const inp = document.getElementById("api-url-input");
+                if (inp) inp.value = STATE.apiBaseUrl;
+                return STATE.apiBaseUrl;
+            }
+        }
+    } catch (_) {}
+
+    // 2. Fallback localhost chỉ dùng khi không có tunnel đã đăng ký.
     try {
         const localHealth = await fetchJsonWithTimeout("http://localhost:8000/health", 1800);
         if (localHealth && localHealth.status === "healthy" && localHealth.mode !== "tidb_cloud") {
@@ -457,23 +485,6 @@ async function resolveActiveBackendUrl() {
             const inp = document.getElementById("api-url-input");
             if (inp) inp.value = STATE.apiBaseUrl;
             return STATE.apiBaseUrl;
-        }
-    } catch (_) {}
-
-    // 2. Hỏi sổ đăng ký trên Render xem máy bàn có đang mở đường hầm Cloudflare không
-    try {
-        const runtimeInfo = await fetchJsonWithTimeout(`${DEFAULT_RENDER_API_URL}/api/runtime/endpoint`, 12000);
-        const dockerUrl = runtimeInfo?.docker?.url ? String(runtimeInfo.docker.url).replace(/\/+$/, "") : "";
-        if (dockerUrl) {
-            const tunnelHealth = await fetchJsonWithTimeout(`${dockerUrl}/health`, 4000);
-            if (tunnelHealth && tunnelHealth.status === "healthy" && tunnelHealth.mode !== "tidb_cloud") {
-                STATE.apiBaseUrl = dockerUrl;
-                STATE.resolvedRouteSource = "docker_tunnel";
-                STATE.lastRouteDiscoveryMs = nowMs;
-                const inp = document.getElementById("api-url-input");
-                if (inp) inp.value = STATE.apiBaseUrl;
-                return STATE.apiBaseUrl;
-            }
         }
     } catch (_) {}
 
@@ -608,11 +619,11 @@ function renderAll() {
     renderTickerHeader();
     renderWatermarkBar();
     renderMainCandlestickChart();
-    renderReconciliationTab();
-    renderBenchmarkTab();
-    renderDataQualityTab();
-    renderSystemTab();
-    renderSpikeTab();
+    if (STATE.activeTab === "recon") renderReconciliationTab();
+    if (STATE.activeTab === "bench") renderBenchmarkTab();
+    if (STATE.activeTab === "dq") renderDataQualityTab();
+    if (STATE.activeTab === "system") renderSystemTab();
+    if (STATE.activeTab === "spike") renderSpikeTab();
 
     const nowUtc = new Date().toISOString().replace("T", " ").slice(0, 19);
     const footerEl = document.getElementById("footer-updated-at");
@@ -642,7 +653,7 @@ function renderTopbarAndSidebarStatus() {
                 autoBadge.textContent = "Localhost:8000";
                 autoBadge.className = "lh-badge badge-green";
             } else if (STATE.isLive && STATE.resolvedRouteSource === "docker_tunnel") {
-                autoBadge.textContent = "Đường hầm sống";
+                autoBadge.textContent = "Đang hoạt động";
                 autoBadge.className = "lh-badge badge-green";
             } else {
                 autoBadge.textContent = "Chưa bật";
@@ -655,14 +666,18 @@ function renderTopbarAndSidebarStatus() {
             srcText.textContent = "Đang tìm cụm Docker...";
             healthDot.style.background = "#94A3B8";
             healthText.textContent = "Đang kiểm tra";
-            sbSummary.innerHTML = `<span style="color:#1D4ED8;font-weight:600;">● Đang kiểm tra kết nối...</span> Tìm cổng localhost:8000 hoặc đường hầm Cloudflare.`;
+            if (sbSummary) {
+                sbSummary.innerHTML = `<span style="color:#1D4ED8;font-weight:600;">● Đang kiểm tra kết nối...</span> Tìm cổng localhost:8000 hoặc đường hầm Cloudflare.`;
+            }
         } else if (STATE.isLive) {
             srcDot.style.background = "var(--up-green)";
             srcText.textContent = "Hệ thống Lambda · Đang hoạt động";
             const st = String(STATE.systemStatus?.status || "ok").toLowerCase();
             healthDot.style.background = (st === "ok" || st === "healthy") ? "var(--up-green)" : "var(--provisional-amber)";
             healthText.textContent = (st === "ok" || st === "healthy") ? "Cụm Docker ổn định" : "Hoạt động một phần";
-            sbSummary.innerHTML = `<span style="color:#057A4B;font-weight:600;">● Hệ thống đang bật:</span> Đọc số liệu thật từ Kafka, Spark Streaming, Iceberg &amp; ClickHouse.`;
+            if (sbSummary) {
+                sbSummary.innerHTML = `<span style="color:#057A4B;font-weight:600;">● Hệ thống đang bật:</span> Đọc số liệu thật từ Kafka, Spark Streaming, Iceberg &amp; ClickHouse.`;
+            }
             if (reconSub) {
                 reconSub.textContent = "Đối soát thực tế từng cửa sổ 1 phút giữa nến tạm tính từ Spark Streaming và nến chuẩn từ Spark Batch.";
             }
@@ -671,7 +686,9 @@ function renderTopbarAndSidebarStatus() {
             srcText.textContent = "Hệ thống chưa bật · Để trống dữ liệu";
             healthDot.style.background = "#94A3B8";
             healthText.textContent = "Hệ thống đang tắt";
-            sbSummary.innerHTML = `<span style="color:#64748B;font-weight:600;">● Hệ thống chưa bật:</span> Không có dữ liệu hiển thị. Khởi động cụm Docker để bắt đầu.`;
+            if (sbSummary) {
+                sbSummary.innerHTML = `<span style="color:#64748B;font-weight:600;">● Hệ thống chưa bật:</span> Không có dữ liệu hiển thị. Khởi động cụm Docker để bắt đầu.`;
+            }
             if (reconSub) {
                 reconSub.textContent = "Hệ thống đang tắt — toàn bộ bảng đối soát để trống.";
             }
@@ -690,13 +707,17 @@ function renderTopbarAndSidebarStatus() {
         srcText.textContent = "Đang đánh thức Cloud (~20s)...";
         healthDot.style.background = "var(--provisional-amber)";
         healthText.textContent = "Đang đồng bộ Binance";
-        sbSummary.innerHTML = `<span style="color:#1D4ED8;font-weight:600;">● Đang đánh thức Render &amp; TiDB Cloud...</span> Tự động chuyển sang dữ liệu trực tiếp ngay khi sẵn sàng.`;
+        if (sbSummary) {
+            sbSummary.innerHTML = `<span style="color:#1D4ED8;font-weight:600;">● Đang đánh thức Render &amp; TiDB Cloud...</span> Tự động chuyển sang dữ liệu trực tiếp ngay khi sẵn sàng.`;
+        }
     } else if (STATE.isLive) {
         srcDot.style.background = "var(--hybrid-blue)";
         srcText.textContent = "Cloud 24/7 · Giá Binance trực tiếp";
         healthDot.style.background = "var(--up-green)";
         healthText.textContent = "Render & TiDB ổn định";
-        sbSummary.innerHTML = `<span style="color:#1D4ED8;font-weight:600;">● Chạy liên tục 24/24 trên Cloud:</span> Lấy giá thật từ sàn Binance qua Query Merger (độ lệch trước mốc W là mô phỏng minh họa).`;
+        if (sbSummary) {
+            sbSummary.innerHTML = `<span style="color:#1D4ED8;font-weight:600;">● Chạy liên tục 24/24 trên Cloud:</span> Lấy giá thật từ sàn Binance qua Query Merger (độ lệch trước mốc W là mô phỏng minh họa).`;
+        }
         if (reconSub) {
             reconSub.textContent = "Bản Cloud 24/7: lấy giá trực tiếp từ sàn Binance, mô phỏng mốc chốt sổ W và độ lệch tạm tính để minh họa thuật toán ghép nối.";
         }
@@ -705,7 +726,21 @@ function renderTopbarAndSidebarStatus() {
         srcText.textContent = "Chế độ Ngủ đông · Dữ liệu mẫu";
         healthDot.style.background = "#94A3B8";
         healthText.textContent = "Máy chủ đang nghỉ";
-        sbSummary.innerHTML = `<span style="color:#B45309;font-weight:600;">● Ngoại tuyến:</span> Hiển thị dữ liệu mẫu cục bộ &amp; báo cáo thực nghiệm Chương 4.`;
+        if (sbSummary) {
+            sbSummary.innerHTML = `<span style="color:#B45309;font-weight:600;">● Ngoại tuyến:</span> Hiển thị dữ liệu mẫu cục bộ &amp; báo cáo thực nghiệm Chương 4.`;
+        }
+    }
+}
+
+function syncActiveTickerStat() {
+    const activeLabelEl = document.getElementById("stat-active-label");
+    const activeValueEl = document.getElementById("stat-active-value");
+    const srcEl = document.getElementById(STATE.activeStatId || "stat-vwap");
+    if (activeLabelEl) activeLabelEl.textContent = STATE.activeStatLabel || "Giá bình quân (VWAP)";
+    if (activeValueEl) {
+        const txt = srcEl ? srcEl.textContent : "--";
+        activeValueEl.textContent = txt;
+        activeValueEl.style.color = txt === "--" ? "var(--text-muted)" : (STATE.activeStatColor || "var(--text-primary)");
     }
 }
 
@@ -731,6 +766,7 @@ function renderTickerHeader() {
             const el = document.getElementById(id);
             if (el) el.textContent = "--";
         });
+        syncActiveTickerStat();
         return;
     }
 
@@ -773,6 +809,7 @@ function renderTickerHeader() {
     document.getElementById("stat-vwap").textContent = fmtPrice(overallVwap);
     document.getElementById("stat-volume").textContent = fmtNum(totalVol, 2);
     document.getElementById("stat-trades").textContent = Math.round(totalTrades).toLocaleString("en-US");
+    syncActiveTickerStat();
 }
 
 function renderWatermarkBar() {
@@ -1819,17 +1856,40 @@ function renderSpikeTab() {
 
 /* ==================== EVENT LISTENERS & INIT ==================== */
 
+function closeAllDropdownMenus() {
+    const statMenu = document.getElementById("stat-picker-menu");
+    const statBtn = document.getElementById("stat-picker-btn");
+    const tabMenu = document.getElementById("tab-picker-menu");
+    const tabBtn = document.getElementById("tab-picker-btn");
+    if (statMenu) statMenu.classList.add("hidden");
+    if (statBtn) statBtn.setAttribute("aria-expanded", "false");
+    if (tabMenu) tabMenu.classList.add("hidden");
+    if (tabBtn) tabBtn.setAttribute("aria-expanded", "false");
+}
+
 function switchTab(tabId) {
-    STATE.activeTab = tabId;
+    STATE.activeTab = tabId || "none";
+    let chosenLabel = "Nhấn để chọn mục cần xem...";
     document.querySelectorAll(".lh-tab-btn").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.tab === tabId);
+        const isMatch = btn.dataset.tab === STATE.activeTab;
+        btn.classList.toggle("active", isMatch);
+        if (isMatch) {
+            chosenLabel = btn.dataset.tabLabel || btn.textContent.trim();
+        }
     });
+    const tabLabelEl = document.getElementById("tab-active-label");
+    if (tabLabelEl) tabLabelEl.textContent = chosenLabel;
+
     document.querySelectorAll(".tab-panel").forEach((panel) => {
-        panel.classList.toggle("hidden", panel.id !== `tab-${tabId}`);
+        panel.classList.toggle("hidden", STATE.activeTab === "none" || panel.id !== `tab-${STATE.activeTab}`);
     });
-    if (tabId === "recon") renderReconciliationTab();
-    if (tabId === "bench") renderBenchmarkTab();
-    if (tabId === "dq") renderDataQualityTab();
+    closeAllDropdownMenus();
+
+    if (STATE.activeTab === "recon") renderReconciliationTab();
+    if (STATE.activeTab === "bench") renderBenchmarkTab();
+    if (STATE.activeTab === "dq") renderDataQualityTab();
+    if (STATE.activeTab === "system") renderSystemTab();
+    if (STATE.activeTab === "spike") renderSpikeTab();
 }
 
 function updateAutoRefreshTimer() {
@@ -1865,6 +1925,42 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Symbol select & quick pills
     const symSelect = document.getElementById("symbol-select");
+    async function refreshAvailableSymbols() {
+        if (PAGE_MODE !== "docker" || !STATE.isLive) return;
+        const base = STATE.apiBaseUrl.replace(/\/+$/, "");
+        const result = await fetchJsonWithTimeout(`${base}/api/market/symbols`, 5000).catch(() => null);
+        const symbols = Array.isArray(result?.symbols) ? result.symbols : [];
+        if (!symbols.length) return;
+
+        const names = { BTCUSDT: "Bitcoin", ETHUSDT: "Ethereum", SOLUSDT: "Solana", BNBUSDT: "BNB", XRPUSDT: "XRP", DOGEUSDT: "Dogecoin", ADAUSDT: "Cardano", AVAXUSDT: "Avalanche", LINKUSDT: "Chainlink", SUIUSDT: "Sui" };
+        const available = new Set(symbols.map((s) => String(s).toUpperCase()));
+        symSelect.replaceChildren(...symbols.map((symbol) => {
+            const option = document.createElement("option");
+            option.value = symbol;
+            option.textContent = `${symbol} · ${names[symbol] || symbol.replace(/USDT$/, "")}`;
+            return option;
+        }));
+        const quickCoins = document.getElementById("quick-coins");
+        quickCoins.replaceChildren(...symbols.map((symbol) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = `lh-coin-pill${symbol === STATE.symbol ? " active" : ""}`;
+            button.dataset.coin = symbol;
+            button.textContent = symbol.replace(/USDT$/, "");
+            button.addEventListener("click", () => {
+                STATE.symbol = symbol;
+                symSelect.value = symbol;
+                quickCoins.querySelectorAll(".lh-coin-pill").forEach((item) => item.classList.toggle("active", item === button));
+                refreshDashboardData();
+            });
+            return button;
+        }));
+        if (!available.has(STATE.symbol)) STATE.symbol = symbols[0];
+        symSelect.value = STATE.symbol;
+        quickCoins.querySelectorAll(".lh-coin-pill").forEach((button) => button.classList.toggle("active", button.dataset.coin === STATE.symbol));
+    }
+    symSelect.addEventListener("focus", refreshAvailableSymbols);
+    refreshAvailableSymbols();
     symSelect.addEventListener("change", () => {
         STATE.symbol = symSelect.value;
         document.querySelectorAll("#quick-coins .lh-coin-pill").forEach((b) => {
@@ -1974,9 +2070,60 @@ document.addEventListener("DOMContentLoaded", () => {
         renderMainCandlestickChart();
     });
 
-    // Detail Tabs
+    // Top Market Metric Dropdown Picker
+    const statBtn = document.getElementById("stat-picker-btn");
+    const statMenu = document.getElementById("stat-picker-menu");
+    if (statBtn && statMenu) {
+        statBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const willOpen = statMenu.classList.contains("hidden");
+            closeAllDropdownMenus();
+            if (willOpen) {
+                statMenu.classList.remove("hidden");
+                statBtn.setAttribute("aria-expanded", "true");
+            }
+        });
+        statMenu.querySelectorAll("[data-stat-id]").forEach((item) => {
+            item.addEventListener("click", (e) => {
+                e.stopPropagation();
+                STATE.activeStatId = item.dataset.statId;
+                STATE.activeStatLabel = item.dataset.statLabel || "Giá bình quân (VWAP)";
+                STATE.activeStatColor = item.dataset.statColor || "var(--text-primary)";
+                statMenu.querySelectorAll("[data-stat-id]").forEach((el) => {
+                    el.classList.toggle("active", el === item);
+                });
+                syncActiveTickerStat();
+                closeAllDropdownMenus();
+            });
+        });
+    }
+
+    // Bottom Detail Section Dropdown Picker
+    const tabPickerBtn = document.getElementById("tab-picker-btn");
+    const tabPickerMenu = document.getElementById("tab-picker-menu");
+    if (tabPickerBtn && tabPickerMenu) {
+        tabPickerBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const willOpen = tabPickerMenu.classList.contains("hidden");
+            closeAllDropdownMenus();
+            if (willOpen) {
+                tabPickerMenu.classList.remove("hidden");
+                tabPickerBtn.setAttribute("aria-expanded", "true");
+            }
+        });
+    }
+
     document.querySelectorAll(".lh-tab-btn").forEach((btn) => {
-        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+        btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            switchTab(btn.dataset.tab);
+        });
+    });
+
+    // Close dropdown menus when clicking outside or pressing Escape
+    document.addEventListener("click", () => closeAllDropdownMenus());
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeAllDropdownMenus();
     });
 
     // Benchmark Sub-tabs

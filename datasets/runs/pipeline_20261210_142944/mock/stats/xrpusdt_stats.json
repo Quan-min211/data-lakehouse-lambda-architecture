@@ -1,0 +1,17 @@
+{
+  "symbol": "XRPUSDT",
+  "last_price": 0.8119,
+  "mu_annual": -2.1986620355587374,
+  "sigma_annual": 0.6506245246655648,
+  "mu_per_min": -4.183146947410079e-06,
+  "sigma_per_min": 0.0008974344798038967,
+  "volume_mean": 78909.8154,
+  "volume_std": 220691.36189397762,
+  "volume_min": 2479.8,
+  "volume_max": 6399489.9,
+  "trade_count_mean": 209.642,
+  "trade_count_std": 300.05076876422095,
+  "buyer_maker_ratio": 0.0,
+  "candle_count_real": 1000,
+  "source_file": "C:\\HCMUTE\\nam4ki1\\tlcn\\datasets\\runs\\pipeline_20261210_142944\\raw\\klines\\xrpusdt_klines_1m.csv"
+}

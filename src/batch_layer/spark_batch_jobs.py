@@ -106,6 +106,7 @@ class KafkaReadResult:
     checkpoint_path: Optional[Path] = None
     advanced: bool = False  # True neu offsets khac voi checkpoint dang luu
     caught_up: bool = True  # False neu con partition chua doc toi end offset (poll rong / cham max_records)
+    start_offsets: Dict[str, int] = field(default_factory=dict)  # offset bat dau thuc te (de sinh run id on dinh)
 
 
 def commit_kafka_offsets(read_result: Optional[KafkaReadResult]) -> bool:
@@ -185,6 +186,7 @@ def read_kafka_records(
 
     records: List[Dict[str, Any]] = []
     new_offsets: Dict[str, int] = dict(saved_offsets)
+    start_map: Dict[str, int] = {}
 
     try:
         consumer = KafkaConsumer(
@@ -192,7 +194,6 @@ def read_kafka_records(
             enable_auto_commit=False,
             consumer_timeout_ms=poll_timeout_ms,
             request_timeout_ms=5000,
-            api_version_auto_timeout_ms=5000,
         )
         partitions = consumer.partitions_for_topic(topic_name)
         if not partitions:
@@ -212,6 +213,7 @@ def read_kafka_records(
             if start_off < beginning.get(tp, 0) or start_off > end_offsets.get(tp, 0):
                 start_off = beginning.get(tp, 0)
             consumer.seek(tp, start_off)
+            start_map[key] = start_off
             if start_off < end_offsets.get(tp, 0):
                 has_unread = True
 
@@ -246,6 +248,7 @@ def read_kafka_records(
 
         out.records = records
         out.offsets = new_offsets
+        out.start_offsets = start_map
         out.advanced = new_offsets != saved_offsets
         if records:
             logger.info(
@@ -673,6 +676,7 @@ def run_batch_pipeline(
         from_kafka:     If True, consume new TradeEvent records directly from Kafka first.
     """
     t0 = time.perf_counter()
+    explicit_run_id = batch_run_id
     batch_run_id = batch_run_id or f"batch_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}"
 
     # Che do doc Kafka theo dot: offset chi duoc commit SAU KHI ghi ClickHouse xong
@@ -687,6 +691,22 @@ def run_batch_pipeline(
             logger.info("Khong co ban ghi moi trong Kafka; chu ky nay khong ghi gi (khong fallback).")
     else:
         raw_records = load_default_records(from_kafka=False)
+
+    # Medallion Iceberg khep kin (opt-in): Bronze -> Silver -> Gold deu la bang Iceberg co lineage snapshot
+    from src.batch_layer.medallion import medallion_enabled, run_medallion_batch
+    if medallion_enabled():
+        if not sync_clickhouse:
+            raise ValueError(
+                "BATCH_MEDALLION_ICEBERG=true requires ClickHouse projection; "
+                "do not use --no-clickhouse in Medallion mode"
+            )
+        return run_medallion_batch(
+            raw_records,
+            batch_run_id=explicit_run_id or (None if incremental else batch_run_id),
+            kafka_read=kafka_read,
+            incremental=incremental,
+            source_type="kafka" if incremental else "file",
+        )
 
     # Bronze bat bien: ghi TOAN BO raw_records (truoc khi loc DQ) giong het
     # asset bronze_crypto_trades trong dagster_project/repository.py.

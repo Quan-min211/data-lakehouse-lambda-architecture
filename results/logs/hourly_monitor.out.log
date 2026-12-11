@@ -1,0 +1,17 @@
+2026-12-11 16:25:10 [INFO] [hourly_monitor] [hm_20261211_092506] BTCUSDT · FAIL · mốc chốt sổ trễ 187 phút; thiếu 6 phút nến; đối soát mới đạt 0.0%
+2026-12-11 16:25:11 [INFO] [hourly_monitor] [hm_20261211_092506] ETHUSDT · FAIL · mốc chốt sổ trễ 187 phút; thiếu 6 phút nến; đối soát mới đạt 0.0%
+2026-12-11 16:25:13 [INFO] [hourly_monitor] Đã đồng bộ 2/2 dòng giám sát lên TiDB Cloud.
+2026-12-11 17:25:15 [INFO] [hourly_monitor] [hm_20261211_102513] BTCUSDT · FAIL · mốc chốt sổ trễ 247 phút; đối soát mới đạt 0.0%
+2026-12-11 17:25:17 [INFO] [hourly_monitor] [hm_20261211_102513] ETHUSDT · FAIL · mốc chốt sổ trễ 247 phút; đối soát mới đạt 0.0%
+2026-12-11 17:25:18 [INFO] [hourly_monitor] Đã đồng bộ 2/2 dòng giám sát lên TiDB Cloud.
+2026-12-11 18:25:19 [INFO] [hourly_monitor] [hm_20261211_112518] BTCUSDT · WARN · đối soát mới đạt 83.3%; lệch khối lượng TB 18.69%
+2026-12-11 18:25:20 [INFO] [hourly_monitor] [hm_20261211_112518] ETHUSDT · WARN · đối soát mới đạt 83.3%
+2026-12-11 18:25:21 [INFO] [hourly_monitor] Đã đồng bộ 2/2 dòng giám sát lên TiDB Cloud.
+26-12-11 16:48:39 2026-12-11 17:02:30 [INFO] [hourly_monitor] [hm_20261211_100114] BTCUSDT · WARN · thiếu 6 phút nến; đối soát mới đạt 0.0%
+2026-12-11 17:02:32 [INFO] [hourly_monitor] [hm_20261211_100114] ETHUSDT · WARN · thiếu 6 phút nến; đối soát mới đạt 0.0%
+2026-12-11 17:02:32 [INFO] [hourly_monitor] Đã đồng bộ 2/2 dòng giám sát lên TiDB Cloud.
+2026-12-11 18:02:35 [INFO] [hourly_monitor] [hm_20261211_110233] BTCUSDT · FAIL · mốc chốt sổ trễ 285 phút; đối soát mới đạt 0.0%
+2026-12-11 18:02:37 [INFO] [hourly_monitor] [hm_20261211_110233] ETHUSDT · FAIL · mốc chốt sổ trễ 285 phút; đối soát mới đạt 0.0%
+2026-12-11 18:02:38 [INFO] [hourly_monitor] Đã đồng bộ 2/2 dòng giám sát lên TiDB Cloud.
+ồng bộ 2/2 dòng giám sát lên TiDB Cloud.
+

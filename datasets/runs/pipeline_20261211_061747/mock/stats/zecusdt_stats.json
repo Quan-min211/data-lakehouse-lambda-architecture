@@ -1,0 +1,17 @@
+{
+  "symbol": "ZECUSDT",
+  "last_price": 733.77,
+  "mu_annual": -40.45031627715257,
+  "sigma_annual": 1.166971322396402,
+  "mu_per_min": -7.696026688955968e-05,
+  "sigma_per_min": 0.001609653897075591,
+  "volume_mean": 98.89115400000001,
+  "volume_std": 145.84330109058246,
+  "volume_min": 2.771,
+  "volume_max": 1473.133,
+  "trade_count_mean": 418.514,
+  "trade_count_std": 289.5399623609839,
+  "buyer_maker_ratio": 0.0,
+  "candle_count_real": 1000,
+  "source_file": "C:\\HCMUTE\\nam4ki1\\tlcn\\datasets\\runs\\pipeline_20261211_061747\\raw\\klines\\zecusdt_klines_1m.csv"
+}
