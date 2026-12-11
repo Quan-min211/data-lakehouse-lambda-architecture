@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chi Tiết Đường Đi &amp; Nơi Lưu Trữ Dữ Liệu · Lambda Lakehouse &amp; TiDB Cloud 24/7</title>
+    <style>
+        :root {
+            --bg: #F8FAFC;
+            --surface: #FFFFFF;
+            --ink: #0F172A;
+            --muted: #334155;
+            --line: #1E293B;
+
+            --c-speed: #B45309;
+            --bg-speed: #FFFBEB;
+
+            --c-batch: #047857;
+            --bg-batch: #ECFDF5;
+
+            --c-err: #B91C1C;
+            --bg-err: #FEF2F2;
+
+            --c-cloud: #6D28D9;
+            --bg-cloud: #F5F3FF;
+
+            --c-bridge: #0369A1;
+            --bg-bridge: #F0F9FF;
+
+            --c-query: #1D4ED8;
+            --bg-query: #EFF6FF;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: "Segoe UI", Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg);
+            background-image:
+                linear-gradient(to right, rgba(203, 213, 225, 0.45) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(203, 213, 225, 0.45) 1px, transparent 1px);
+            background-size: 24px 24px;
+            color: var(--ink);
+            padding: 18px 22px 42px;
+            line-height: 1.42;
+        }
+
+        .page {
+            max-width: 1540px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .topbar {
+            background: var(--surface);
+            border: 2px solid var(--line);
+            padding: 15px 18px;
+            margin-bottom: 18px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            box-shadow: 4px 4px 0 rgba(15, 23, 42, 0.08);
+        }
+
+        .topbar h1 {
+            font-size: 18.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: -0.01em;
+        }
+
+        .topbar p {
+            font-size: 12.8px;
+            color: var(--muted);
+            margin-top: 3px;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .btn {
+            border: 2px solid var(--line);
+            background: #FFFFFF;
+            color: var(--ink);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 6px 10px;
+            cursor: pointer;
+        }
+
+        .btn:hover { background: #F1F5F9; }
+        .btn.active { background: var(--line); color: #FFFFFF; }
+
+        /* Use Case Section */
+        .uc-section {
+            background: var(--surface);
+            border: 2px solid var(--line);
+            padding: 14px 16px 18px;
+            margin-bottom: 18px;
+            box-shadow: 4px 4px 0 rgba(15, 23, 42, 0.06);
+        }
+
+        .uc-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+            border-bottom: 2px solid #E2E8F0;
+        }
+
+        .uc-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .uc-tag {
+            font-size: 11.5px;
+            font-weight: 800;
+            padding: 3px 8px;
+            border: 2px solid currentColor;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .uc-title {
+            font-size: 14.5px;
+            font-weight: 800;
+        }
+
+        .uc-file {
+            font-size: 11.8px;
+            font-weight: 600;
+            color: var(--muted);
+        }
+
+        /* Straight horizontal pipeline */
+        .pipeline-scroll {
+            overflow-x: auto;
+            padding-bottom: 6px;
+        }
+
+        .pipeline {
+            display: flex;
+            align-items: stretch;
+            justify-content: space-between;
+            min-width: 1320px;
+        }
+
+        /* Square Block */
+        .box {
+            flex: 1 1 0;
+            background: #FFFFFF;
+            border: 2px solid var(--line);
+            padding: 10px 11px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .box-top {
+            margin-bottom: 8px;
+        }
+
+        .box-step {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 1.5px 6px;
+            margin-bottom: 5px;
+            border: 1.5px solid currentColor;
+        }
+
+        .box-name {
+            font-size: 13.5px;
+            font-weight: 800;
+            color: var(--ink);
+            margin-bottom: 4px;
+        }
+
+        .box-desc {
+            font-size: 11.6px;
+            color: var(--muted);
+        }
+
+        /* Explicit Storage Box inside each Square Block */
+        .store-box {
+            margin-top: 8px;
+            padding: 6px 8px;
+            background: #F8FAFC;
+            border: 1.5px dashed #64748B;
+            font-size: 11.2px;
+            color: #0F172A;
+        }
+
+        .store-label {
+            display: block;
+            font-size: 9.8px;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: #475569;
+            margin-bottom: 2px;
+            letter-spacing: 0.03em;
+        }
+
+        code {
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 10.8px;
+            font-weight: 700;
+            background: #EEF2F6;
+            padding: 0 4px;
+            border: 1px solid #CBD5E1;
+            color: #0F172A;
+            word-break: break-all;
+        }
+
+        /* Straight Arrow with Protocol + Port */
+        .arrow {
+            width: 104px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 0 2px;
+        }
+
+        .arrow-proto {
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--ink);
+            background: #FFFFFF;
+            border: 1.5px solid var(--line);
+            padding: 1.5px 5px;
+            margin-bottom: 5px;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .arrow-line {
+            width: 100%;
+            height: 2.5px;
+            background: var(--line);
+            position: relative;
+        }
+
+        .arrow-line::after {
+            content: "";
+            position: absolute;
+            right: -1px;
+            top: -5px;
+            width: 0;
+            height: 0;
+            border-top: 6px solid transparent;
+            border-bottom: 6px solid transparent;
+            border-left: 10px solid var(--line);
+        }
+
+        .arrow-payload {
+            font-size: 10px;
+            font-weight: 600;
+            color: #475569;
+            margin-top: 5px;
+            text-align: center;
+            line-height: 1.25;
+        }
+
+        /* Themes */
+        .t-speed .uc-tag, .t-speed .box-step   { color: var(--c-speed);  background: var(--bg-speed); }
+        .t-speed .box-end                      { background: var(--bg-speed); border-color: var(--c-speed); }
+
+        .t-batch .uc-tag, .t-batch .box-step   { color: var(--c-batch);  background: var(--bg-batch); }
+        .t-batch .box-end                      { background: var(--bg-batch); border-color: var(--c-batch); }
+
+        .t-err .uc-tag, .t-err .box-step       { color: var(--c-err);    background: var(--bg-err); }
+        .t-err .box-end                        { background: var(--bg-err);   border-color: var(--c-err); }
+
+        .t-cloud .uc-tag, .t-cloud .box-step   { color: var(--c-cloud);  background: var(--bg-cloud); }
+        .t-cloud .box-end                      { background: var(--bg-cloud); border-color: var(--c-cloud); }
+
+        .t-bridge .uc-tag, .t-bridge .box-step { color: var(--c-bridge); background: var(--bg-bridge); }
+        .t-bridge .box-end                     { background: var(--bg-bridge);border-color: var(--c-bridge); }
+
+        .t-query .uc-tag, .t-query .box-step   { color: var(--c-query);  background: var(--bg-query); }
+        .t-query .box-end                      { background: var(--bg-query); border-color: var(--c-query); }
+
+        .hidden-uc { display: none; }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- TOPBAR -->
+        <header class="topbar">
+            <div>
+                <h1>Bản Đồ Chi Tiết Đường Đi Giao Thức &amp; Vị Trí Lưu Trữ Dữ Liệu (6 Use Cases)</h1>
+                <p>Mỗi mũi tên ghi rõ <strong>Đi qua giao thức / cổng nào</strong> · Mỗi khối vuông ghi rõ <strong>Lưu trữ cụ thể ở Topic / Bucket / Bảng / Key / File nào</strong></p>
+            </div>
+            <div class="toolbar">
+                <button class="btn active" onclick="filterUC('all', this)">Tất cả (6 luồng)</button>
+                <button class="btn" onclick="filterUC('uc1', this)">UC1 · Speed Layer</button>
+                <button class="btn" onclick="filterUC('uc2', this)">UC2 · Batch &amp; Iceberg</button>
+                <button class="btn" onclick="filterUC('uc3', this)">UC3 · Lỗi &amp; Cách ly</button>
+                <button class="btn" onclick="filterUC('uc4', this)">UC4 · Cloud 24/7 TiDB</button>
+                <button class="btn" onclick="filterUC('uc5', this)">UC5 · Tự nối Tunnel</button>
+                <button class="btn" onclick="filterUC('uc6', this)">UC6 · Cắt mốc W &amp; UI</button>
+            </div>
+        </header>
+
+        <!-- ==================== UC 01: SPEED LAYER ==================== -->
+        <section id="uc1" class="uc-section t-speed">
+            <div class="uc-header">
+                <div class="uc-title-wrap">
+                    <span class="uc-tag">Use Case 01</span>
+                    <span class="uc-title">Luồng Tốc Độ Thời Gian Thực (Speed Layer — Cập Nhật Nến Tạm Tính Mỗi 5 Giây)</span>
+                </div>
+                <span class="uc-file">Code thực thi: <code>binance_ws.py</code> ➔ <code>spark_streaming.py</code> ➔ <code>clickhouse_writer.py</code> &amp; <code>redis_writer.py</code></span>
+            </div>
+            <div class="pipeline-scroll">
+                <div class="pipeline">
+                    <div class="box">
+                        <div class="box-top">
+                            <span class="box-step">1. Thu thập Stream</span>
+                            <div class="box-name">Binance WebSocket</div>
+                            <div class="box-desc">Kết nối <code>wss://stream.binance.com:9443/stream</code> nhận khớp lệnh <code>@aggTrade</code> rồi chuẩn hóa sang <code>TradeEvent</code>.</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Lưu trạng thái tại:</span>
+                            RAM tiến trình Python: dict <code>_last_trade_ids[symbol]</code> để canh thứ tự ID.
+                        </div>
+                    </div>
+
+                    <div class="arrow">
+                        <span class="arrow-proto">TCP :9094 / :9092</span>
+                        <div class="arrow-line"></div>
+                        <span class="arrow-payload">Kafka Producer<br/>JSON TradeEvent</span>
+                    </div>
+
+                    <div class="box">
+                        <div class="box-top">
+                            <span class="box-step">2. Hàng đợi sự kiện</span>
+                            <div class="box-name">Apache Kafka (KRaft)</div>
+                            <div class="box-desc">Đệm sự kiện phân tán 3 partitions, giữ log tối đa 24 giờ (1 GB/partition).</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Lưu trữ cụ thể tại:</span>
+                            Topic: <code>crypto_trades_raw</code><br/>
+                            Volume: <code>kafka-data</code> (<code>/tmp/kraft-combined-logs</code>)
+                        </div>
+                    </div>
+
+                    <div class="arrow">
+                        <span class="arrow-proto">Kafka Connector</span>
+                        <div class="arrow-line"></div>
+                        <span class="arrow-payload">Đọc micro-batch<br/>mỗi 5 giây</span>
+                    </div>
+
+                    <div class="box">
+                        <div class="box-top">
+                            <span class="box-step">3. Tính toán luồng</span>
+                            <div class="box-name">Spark Streaming</div>
+                            <div class="box-desc">Gom cửa sổ 1m theo <code>trade_time</code>, Watermark 1m, khử trùng <code>(symbol, trade_id)</code>, tính OHLCV + VWAP.</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Lưu trạng thái (State) tại:</span>
+                            RocksDB Checkpoint Volume:<br/>
+                            <code>speed-checkpoints</code> (<code>/app/checkpoints/speed_layer</code>)
+                        </div>
+                    </div>
+
+                    <div class="arrow">
+                        <span class="arrow-proto">HTTP :8123 &amp; TCP :6379</span>
+                        <div class="arrow-line"></div>
+                        <span class="arrow-payload">clickhouse-connect<br/>&amp; Redis Pipeline</span>
+                    </div>
+
+                    <div class="box">
+                        <div class="box-top">
+                            <span class="box-step">4. Kho Speed Views</span>
+                            <div class="box-name">ClickHouse &amp; Redis</div>
+                            <div class="box-desc">ClickHouse giữ chuỗi nến tạm tính theo khoảng; Redis giữ bản sao nến mới nhất độ trễ cực thấp.</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Lưu trữ cụ thể tại:</span>
+                            • ClickHouse: bảng <code>lakehouse.speed_agg</code><br/>
+                            • Redis RAM: key <code>speed:candle:{SYM}:latest</code> (TTL 3600s)
+                        </div>
+                    </div>
+
+                    <div class="arrow">
+                        <span class="arrow-proto">HTTP/HTTPS :8000</span>
+                        <div class="arrow-line"></div>
+                        <span class="arrow-payload">FastAPI trả JSON<br/><code>/api/market</code></span>
+                    </div>
+
+                    <div class="box box-end">
+                        <div class="box-top">
+                            <span class="box-step">5. Đích hiển thị</span>
+                            <div class="box-name">Vercel UI (/lambda)</div>
+                            <div class="box-desc"><code>app.js</code> nhận mảng <code>candles</code> có <code>status="Provisional"</code> vẽ lên biểu đồ Plotly.</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Hiển thị tại:</span>
+                            Vùng nền vàng nhạt <strong>bên phải vạch <code>W</code></strong> &amp; thanh giá Ticker trên cùng.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== UC 02: BATCH LAYER & LAKEHOUSE ==================== -->
+        <section id="uc2" class="uc-section t-batch">
+            <div class="uc-header">
+                <div class="uc-title-wrap">
+                    <span class="uc-tag">Use Case 02</span>
+                    <span class="uc-title">Luồng Lô Hồ Dữ Liệu Iceberg &amp; Đối Soát Chốt Sổ (Batch Layer — Dagster Lập Lịch 15 Phút/Lần)</span>
+                </div>
+                <span class="uc-file">Code thực thi: <code>spark_batch_jobs.py</code> ➔ <code>iceberg_utils.py</code> / <code>compaction.py</code> ➔ <code>silver_store.py</code> ➔ <code>clickhouse_sync.py</code></span>
+            </div>
+            <div class="pipeline-scroll">
+                <div class="pipeline">
+                    <div class="box">
+                        <div class="box-top">
+                            <span class="box-step">1. Đọc lô theo Offset</span>
+                            <div class="box-name">Batch Kafka Consumer</div>
+                            <div class="box-desc">Đọc các giao dịch mới từ topic <code>crypto_trades_raw</code>; chỉ chốt offset sau khi toàn bộ lô đã ghi bền vững.</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Lưu tiến độ Offset tại:</span>
+                            File đĩa: <code>results/logs/batch_kafka_offsets.json</code> (ghi nguyên tử <code>.tmp</code> ➔ <code>replace</code>)
+                        </div>
+                    </div>
+
+                    <div class="arrow">
+                        <span class="arrow-proto">REST :8181 &amp; S3 :9000</span>
+                        <div class="arrow-line"></div>
+                        <span class="arrow-payload">Iceberg Catalog<br/>+ S3A FileIO</span>
+                    </div>
+
+                    <div class="box">
+                        <div class="box-top">
+                            <span class="box-step">2. Hồ dữ liệu gốc (Bronze)</span>
+                            <div class="box-name">MinIO + Apache Iceberg</div>
+                            <div class="box-desc">Lưu bất biến Master Dataset chuẩn ACID; <code>compaction.py</code> gom các file nhỏ <code>&lt;64MB</code> về <code>128MB</code>.</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Lưu trữ cụ thể tại:</span>
+                            MinIO Bucket: <code>s3://warehouse/</code><br/>
+                            Bảng: <code>iceberg_catalog.bronze.crypto_trades</code> (<code>.parquet</code> + <code>metadata/</code>)
+                        </div>
+                    </div>
+
+                    <div class="arrow">
+                        <span class="arrow-proto">File I/O (Volume)</span>
+                        <div class="arrow-line"></div>
+                        <span class="arrow-payload">Lọc sạch qua DQ<br/>&amp; Upsert theo giờ</span>
+                    </div>
+
+                    <div class="box">
+                        <div class="box-top">
+                            <span class="box-step">3. Kho tích lũy (Silver)</span>
+                            <div class="box-name">SilverTradeStore</div>
+                            <div class="box-desc">Nạp lại toàn bộ giao dịch của các phút bị ảnh hưởng (<code>affected_windows</code>), khử trùng <code>(symbol, trade_id)</code>.</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Lưu trữ cụ thể tại:</span>
+                            Cây thư mục JSONL phân vùng:<br/>
+                            <code>datasets/processed/silver_store/{SYM}/{YYYY-MM-DD}/{HH}.jsonl</code>
+                        </div>
+                    </div>
+
+                    <div class="arrow">
+                        <span class="arrow-proto">HTTP :8123</span>
+                        <div class="arrow-line"></div>
+                        <span class="arrow-payload">Đồng bộ nến Gold<br/>&amp; nâng mốc W</span>
+                    </div>
+
+                    <div class="box">
+                        <div class="box-top">
+                            <span class="box-step">4. Kho chốt sổ (Gold OLAP)</span>
+                            <div class="box-name">ClickHouse Batch Views</div>
+                            <div class="box-desc">Ghi đè bản mới nhất nhờ <code>ReplacingMergeTree(created_at)</code>, tính độ lệch với Speed và nâng mốc <code>W</code>.</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Lưu vào 3 bảng ClickHouse:</span>
+                            1. <code>lakehouse.batch_agg</code> (Nến chuẩn)<br/>
+                            2. <code>lakehouse.system_watermark</code> (Mốc <code>W</code>)<br/>
+                            3. <code>lakehouse.reconciliation_audit_metrics</code>
+                        </div>
+                    </div>
+
+                    <div class="arrow">
+                        <span class="arrow-proto">HTTP/HTTPS :8000</span>
+                        <div class="arrow-line"></div>
+                        <span class="arrow-payload"><code>/api/market</code> &amp;<br/><code>/api/reconciliation</code></span>
+                    </div>
+
+                    <div class="box box-end">
+                        <div class="box-top">
+                            <span class="box-step">5. Đích hiển thị</span>
+                            <div class="box-name">Vercel UI (/lambda)</div>
+                            <div class="box-desc">Vạch <code>W</code> nhảy sang phải; nến tạm được thay bằng nến chuẩn <code>RECONCILED</code>.</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Hiển thị tại:</span>
+                            Vùng nến chuẩn <strong>bên trái vạch <code>W</code></strong> &amp; bảng ở <strong>Tab Đối soát dữ liệu</strong>.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== UC 03: FAULT TOLERANCE & QUARANTINE ==================== -->
+        <section id="uc3" class="uc-section t-err">
+            <div class="uc-header">
+                <div class="uc-title-wrap">
+                    <span class="uc-tag">Use Case 03</span>
+                    <span class="uc-title">Luồng Xử Lý Lỗi, Bù Chuỗi Giao Dịch &amp; Lưu Trữ Bảng Cách Ly (Defense-in-Depth)</span>
+                </div>
+                <span class="uc-file">Code thực thi: <code>binance_ws.py</code> ➔ <code>dq_checks.py</code> ➔ <code>clickhouse_sync.py</code> ➔ <code>alerting.py</code></span>
+            </div>
+            <div class="pipeline-scroll">
+                <div class="pipeline">
+                    <div class="box">
+                        <div class="box-top">
+                            <span class="box-step">1. Phát hiện đứt chuỗi</span>
+                            <div class="box-name">Sequence Gap Backfill</div>
+                            <div class="box-desc">Khi <code>trade_id &gt; expected_id</code>, luồng nền gọi bù <code>/api/v3/aggTrades</code> (tối đa 10.000 tin, có đợi HTTP 429).</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Bơm bù trực tiếp vào:</span>
+                            Kafka Topic: <code>crypto_trades_raw</code> (phần vượt trần để Batch chốt sổ sau).
+                        </div>
+                    </div>
+
+                    <div class="arrow">
+                        <span class="arrow-proto">TCP :9092 (DLQ)</span>
+                        <div class="arrow-line"></div>
+                        <span class="arrow-payload">Tin vỡ JSON /<br/>thiếu trường</span>
+                    </div>
+
+                    <div class="box">
+                        <div class="box-top">
+                            <span class="box-step">2. Tách gói tin hỏng</span>
+                            <div class="box-name">Kafka Dead-Letter Queue</div>
+                            <div class="box-desc">Bản ghi không parse được JSON hoặc thiếu trường <code>(s, a, p, q, T)</code> bị bọc thành <code>DLQEvent</code> tách khỏi luồng chính.</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Lưu trữ cụ thể tại:</span>
+                            Kafka Topic riêng: <code>crypto_trades_dlq</code> (giữ nguyên <code>raw_payload</code> + <code>error_reason</code>).
+                        </div>
+                    </div>
+
+                    <div class="arrow">
+                        <span class="arrow-proto">In-Process Filter</span>
+                        <div class="arrow-line"></div>
+                        <span class="arrow-payload">Kiểm tra dấu &amp;<br/><code>math.isfinite</code></span>
+                    </div>
+
+                    <div class="box">
+                        <div class="box-top">
+                            <span class="box-step">3. Cổng kiểm dịch dữ liệu</span>
+                            <div class="box-name">Data Quality Gate</div>
+                            <div class="box-desc">Chặn <code>trade_id &lt; 0</code>, <code>price &le; 0</code>, <code>quantity &le; 0</code> và chặn riêng bẫy <code>NaN / &plusmn;Infinity</code>.</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Đánh dấu lỗi:</span>
+                            Gắn mã nguyên nhân vào cột <code>dq_error</code> (VD: <code>price_not_finite</code>, <code>price_non_positive</code>).
+                        </div>
+                    </div>
+
+                    <div class="arrow">
+                        <span class="arrow-proto">HTTP :8123 &amp; RAM</span>
+                        <div class="arrow-line"></div>
+                        <span class="arrow-payload">Ghi bảng cách ly<br/>&amp; phát Alert</span>
+                    </div>
+
+                    <div class="box">
+                        <div class="box-top">
+                            <span class="box-step">4. Kho Cách Ly &amp; Cảnh Báo</span>
+                            <div class="box-name">Quarantine &amp; AlertManager</div>
+                            <div class="box-desc">Không xóa mất dấu dữ liệu bẩn; đồng thời kích hoạt 5 quy tắc canh lệch khối lượng, trễ <code>W</code>, đột biến giá.</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Lưu trữ cụ thể tại:</span>
+                            • ClickHouse: bảng <code>lakehouse.dq_quarantine</code><br/>
+                            • TiDB Cloud: bảng <code>ch_quarantine_trades</code><br/>
+                            • RAM FastAPI: <code>AlertManager._history</code> (200 tin)
+                        </div>
+                    </div>
+
+                    <div class="arrow">
+                        <span class="arrow-proto">HTTP/HTTPS :8000</span>
+                        <div class="arrow-line"></div>
+                        <span class="arrow-payload"><code>/api/dq/quarantine</code><br/>&amp; <code>/api/alerts</code></span>
+                    </div>
+
+                    <div class="box box-end">
+                        <div class="box-top">
+                            <span class="box-step">5. Đích hiển thị</span>
+                            <div class="box-name">Vercel UI (Kiểm Toán)</div>
+                            <div class="box-desc">Hiển thị chi tiết từng dòng giao dịch bị chặn, thời điểm cách ly và mức cảnh báo <code>WARNING/CRITICAL</code>.</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Hiển thị tại:</span>
+                            <strong>Tab Chất lượng dữ liệu</strong> &amp; <strong>Tab Trạng thái hệ thống</strong> trên cả <code>/</code> và <code>/lambda</code>.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== UC 04: 24/7 CLOUD + TIDB ==================== -->
+        <section id="uc4" class="uc-section t-cloud">
+            <div class="uc-header">
+                <div class="uc-title-wrap">
+                    <span class="uc-tag">Use Case 04</span>
+                    <span class="uc-title">Luồng Chạy 24/7 Kết Nối TiDB Cloud &amp; Mô Hình dbt Medallion (Sống Độc Lập Cả Khi Tắt Máy Bàn)</span>
+                </div>
+                <span class="uc-file">Code thực thi: <code>sync_tidb_cloud.py</code> (<code>dbt_project/</code>) &amp; <code>tidb_cloud_backend.py</code> &amp; <code>hourly_monitor.yml</code></span>
+            </div>
+            <div class="pipeline-scroll">
+                <div class="pipeline">
+                    <div class="box">
+                        <div class="box-top">
+                            <span class="box-step">1. Đồng bộ mẫu &amp; dbt</span>
+                            <div class="box-name">Sync Máy Bàn ➔ TiDB</div>
+                            <div class="box-desc">Quét <code>datasets/</code> + MinIO đẩy từng lô 3.000 dòng lên TiDB, rồi kích hoạt <code>dbt run</code> &amp; <code>dbt test</code> (10/10 PASS).</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Lưu trong TiDB (DB <code>lakehouse_dbt</code>):</span>
+                            • Gốc: <code>raw_crypto_trades</code> (200k dòng)<br/>
+                            • 3 tầng dbt: <code>bronze_crypto_trades</code> ➔ <code>silver_cleaned_trades</code> ➔ <code>gold_market_aggregates</code>
+                        </div>
+                    </div>
+
+                    <div class="arrow">
+                        <span class="arrow-proto">HTTPS REST (443)</span>
+                        <div class="arrow-line"></div>
+                        <span class="arrow-payload">Render gọi Binance<br/><code>/api/v3/klines</code></span>
+                    </div>
+
+                    <div class="box">
+                        <div class="box-top">
+                            <span class="box-step">2. Máy chủ API 24/7</span>
+                            <div class="box-name">Render FastAPI (Singapore)</div>
+                            <div class="box-desc">Kéo bù 360 nến 1m (6h) từ <code>data-api.binance.vision</code>, cập nhật giá trực tiếp mỗi 8–10s và tính <code>VWAP</code>.</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Lưu đệm tốc độ cao tại:</span>
+                            RAM container Render (~65MB):<br/>
+                            Dict <code>_batch_mem</code> &amp; <code>_speed_mem</code> (phản hồi &lt;30ms)
+                        </div>
+                    </div>
+
+                    <div class="arrow">
+                        <span class="arrow-proto">MySQL TLS :4000</span>
+                        <div class="arrow-line"></div>
+                        <span class="arrow-payload"><code>pymysql</code> + CA SSL<br/>Gom ghi mỗi 60s</span>
+                    </div>
+
+                    <div class="box">
+                        <div class="box-top">
+                            <span class="box-step">3. Lưu trữ Cloud bền vững</span>
+                            <div class="box-name">TiDB Cloud Serverless</div>
+                            <div class="box-desc">Cụm MySQL phân tán tại <code>ap-southeast-1</code> (~114.5 MiB / 5 GiB Free), lưu bền vững trạng thái phục vụ 24/7.</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Lưu vào 3 bảng phục vụ TiDB:</span>
+                            1. <code>lakehouse_dbt.cloud_batch_agg</code><br/>
+                            2. <code>lakehouse_dbt.cloud_speed_agg</code><br/>
+                            3. <code>lakehouse_dbt.cloud_system_watermark</code>
+                        </div>
+                    </div>
+
+                    <div class="arrow">
+                        <span class="arrow-proto">Cron 5 * * * *</span>
+                        <div class="arrow-line"></div>
+                        <span class="arrow-payload">POST <code>/monitor/run</code><br/>&amp; Ghi kết quả TLS</span>
+                    </div>
+
+                    <div class="box">
+                        <div class="box-top">
+                            <span class="box-step">4. Giám sát mỗi giờ</span>
+                            <div class="box-name">GitHub Actions + Monitor</div>
+                            <div class="box-desc">Phút thứ 5 mỗi giờ tự đánh thức Render, đo P50/P95 (BM1), độ phủ đối soát (BM2) và kiểm tra nến thiếu.</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Lưu lịch sử đo tại:</span>
+                            • TiDB Cloud: bảng <code>lakehouse_dbt.cloud_benchmark_runs</code><br/>
+                            • Máy bàn: <code>results/logs/bench_hourly_monitor.csv</code>
+                        </div>
+                    </div>
+
+                    <div class="arrow">
+                        <span class="arrow-proto">HTTPS CORS (443)</span>
+                        <div class="arrow-line"></div>
+                        <span class="arrow-payload"><code>onrender.com</code><br/>trả JSON chuẩn</span>
+                    </div>
+
+                    <div class="box box-end">
+                        <div class="box-top">
+                            <span class="box-step">5. Đích hiển thị 24/7</span>
+                            <div class="box-name">Vercel UI (Trang /)</div>
+                            <div class="box-desc">Trang <code>index.html</code> cố định nối Render + TiDB Cloud, luôn sống 24/24 cho hội đồng truy cập mọi lúc.</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Lưu cấu hình phía trình duyệt:</span>
+                            <code>localStorage["lh_cloud_api_url"]</code> + dữ liệu tĩnh <code>web/data/benchmarks.js</code> trên Vercel CDN.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== UC 05: AUTO DISCOVERY BRIDGE ==================== -->
+        <section id="uc5" class="uc-section t-bridge">
+            <div class="uc-header">
+                <div class="uc-title-wrap">
+                    <span class="uc-tag">Use Case 05</span>
+                    <span class="uc-title">Luồng Tự Động Bắt Cầu Cụm Docker Máy Bàn Lên Web Vercel Thông Qua Sổ Đăng Ký TiDB Cloud</span>
+                </div>
+                <span class="uc-file">Code thực thi: <code>start_hybrid_backend.ps1</code> ➔ <code>register_docker_endpoint.py</code> ➔ <code>tidb_client.py</code> ➔ <code>web/app.js</code></span>
+            </div>
+            <div class="pipeline-scroll">
+                <div class="pipeline">
+                    <div class="box">
+                        <div class="box-top">
+                            <span class="box-step">1. Mở đường hầm cục bộ</span>
+                            <div class="box-name">Cloudflare Quick Tunnel</div>
+                            <div class="box-desc">Tiến trình <code>cloudflared tunnel --url http://localhost:8000</code> bọc cổng FastAPI Docker thành HTTPS công khai.</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Ghi log lấy URL tại máy bàn:</span>
+                            File tạm: <code>results/logs/cloudflared.log</code> (trích xuất <code>https://*.trycloudflare.com</code>).
+                        </div>
+                    </div>
+
+                    <div class="arrow">
+                        <span class="arrow-proto">MySQL TLS :4000</span>
+                        <div class="arrow-line"></div>
+                        <span class="arrow-payload">Heartbeat mỗi 120s<br/>UPSERT URL</span>
+                    </div>
+
+                    <div class="box">
+                        <div class="box-top">
+                            <span class="box-step">2. Sổ đăng ký trung gian</span>
+                            <div class="box-name">TiDB Endpoint Registry</div>
+                            <div class="box-desc">Lưu URL đường hầm đang sống kèm mốc <code>updated_at</code>; khi bấm <code>Ctrl+C</code> tắt máy sẽ tự chạy lệnh xóa sạch.</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Lưu trữ cụ thể tại TiDB Cloud:</span>
+                            Bảng: <code>lakehouse_dbt.cloud_runtime_endpoints</code> (khóa <code>service_name='docker_serving'</code>).
+                        </div>
+                    </div>
+
+                    <div class="arrow">
+                        <span class="arrow-proto">MySQL TLS :4000</span>
+                        <div class="arrow-line"></div>
+                        <span class="arrow-payload">SELECT URL còn hạn<br/>heartbeat</span>
+                    </div>
+
+                    <div class="box">
+                        <div class="box-top">
+                            <span class="box-step">3. API Cấp phát địa chỉ</span>
+                            <div class="box-name">Render Discovery Route</div>
+                            <div class="box-desc">Endpoint <code>GET /api/runtime/endpoint</code> trên Render đọc TiDB để trả link đường hầm máy bàn cho trình duyệt.</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Dữ liệu trao đổi:</span>
+                            JSON không lưu trạng thái: <code>{"docker": {"url": "https://...", "active": true}}</code>.
+                        </div>
+                    </div>
+
+                    <div class="arrow">
+                        <span class="arrow-proto">HTTPS Tunnel (443)</span>
+                        <div class="arrow-line"></div>
+                        <span class="arrow-payload">Kiểm tra <code>/health</code><br/><code>mode != tidb_cloud</code></span>
+                    </div>
+
+                    <div class="box">
+                        <div class="box-top">
+                            <span class="box-step">4. Bộ dò tự động trên Web</span>
+                            <div class="box-name">Auto-Discovery (app.js)</div>
+                            <div class="box-desc">Thử <code>http://localhost:8000/health</code> trước (nếu mở cùng máy), nếu không có sẽ tự lấy link Tunnel từ bước 3.</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Lưu trên trình duyệt người xem:</span>
+                            <code>localStorage["lh_docker_api_url"]</code> &amp; cờ <code>lh_docker_auto_route</code>.
+                        </div>
+                    </div>
+
+                    <div class="arrow">
+                        <span class="arrow-proto">Xuyên thẳng về nhà</span>
+                        <div class="arrow-line"></div>
+                        <span class="arrow-payload">Đọc ClickHouse<br/>&amp; Redis thật</span>
+                    </div>
+
+                    <div class="box box-end">
+                        <div class="box-top">
+                            <span class="box-step">5. Đích hiển thị trung thực</span>
+                            <div class="box-name">Vercel UI (/lambda)</div>
+                            <div class="box-desc">Nhận 100% số liệu thật từ cụm Docker máy bàn; khi tắt máy không dò thấy link sẽ để trống toàn bộ (<code>--</code>).</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Hiển thị tại:</span>
+                            Trang <code>vercel.app/lambda</code> (từ chối mọi gói tin có nhãn <code>tidb_cloud</code>).
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== UC 06: QUERY MERGER & EXPLORE ==================== -->
+        <section id="uc6" class="uc-section t-query">
+            <div class="uc-header">
+                <div class="uc-title-wrap">
+                    <span class="uc-tag">Use Case 06</span>
+                    <span class="uc-title">Luồng Truy Vấn Hợp Nhất Tại Mốc Watermark (W), So Sánh Đa Coin &amp; Xuất CSV</span>
+                </div>
+                <span class="uc-file">Code thực thi: <code>watermark_reader.py</code> ➔ <code>query_merger.py</code> ➔ <code>api_routes.py</code> ➔ <code>web/app.js</code> &amp; <code>web/explore.js</code></span>
+            </div>
+            <div class="pipeline-scroll">
+                <div class="pipeline">
+                    <div class="box">
+                        <div class="box-top">
+                            <span class="box-step">1. Gửi truy vấn khoảng</span>
+                            <div class="box-name">Trình Duyệt Người Dùng</div>
+                            <div class="box-desc">Người dùng chọn mã Coin và khoảng <code>[T_start, T_end)</code> trên giao diện Vercel (hỗ trợ cả <code>GMT+7</code> &amp; <code>UTC</code>).</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Tham số truyền đi:</span>
+                            Query string: <code>?start_time=ISO_UTC&amp;end_time=ISO_UTC</code>.
+                        </div>
+                    </div>
+
+                    <div class="arrow">
+                        <span class="arrow-proto">SQL :8123 / :4000</span>
+                        <div class="arrow-line"></div>
+                        <span class="arrow-payload">Đọc mốc chốt sổ<br/>mới nhất</span>
+                    </div>
+
+                    <div class="box">
+                        <div class="box-top">
+                            <span class="box-step">2. Đọc mốc chốt sổ (W)</span>
+                            <div class="box-name">WatermarkReader</div>
+                            <div class="box-desc">Truy vấn mốc thời gian <code>W</code> mà Batch Layer đã xử lý xong để quyết định Case 1, Case 2 hay Case 3.</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Đọc trực tiếp từ bảng:</span>
+                            • Docker: <code>lakehouse.system_watermark</code><br/>
+                            • Cloud: <code>lakehouse_dbt.cloud_system_watermark</code>
+                        </div>
+                    </div>
+
+                    <div class="arrow">
+                        <span class="arrow-proto">2 Truy vấn nửa mở</span>
+                        <div class="arrow-line"></div>
+                        <span class="arrow-payload"><code>[T_start, W)</code> &amp;<br/><code>[W, T_end)</code></span>
+                    </div>
+
+                    <div class="box">
+                        <div class="box-top">
+                            <span class="box-step">3. Tách &amp; Ghép không trùng</span>
+                            <div class="box-name">AutoCorrectingQueryMerger</div>
+                            <div class="box-desc">Đoạn trước <code>W</code> lấy từ Batch, đoạn từ <code>W</code> trở đi lấy từ Speed; khử trùng ưu tiên <code>RECONCILED</code>.</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Đọc kết hợp từ 2 bảng:</span>
+                            • Trước <code>W</code>: bảng <code>batch_agg</code> / <code>cloud_batch_agg</code><br/>
+                            • Sau <code>W</code>: bảng <code>speed_agg</code> / <code>cloud_speed_agg</code>
+                        </div>
+                    </div>
+
+                    <div class="arrow">
+                        <span class="arrow-proto">HTTPS JSON</span>
+                        <div class="arrow-line"></div>
+                        <span class="arrow-payload">Schema chuẩn<br/><code>MarketDataResponse</code></span>
+                    </div>
+
+                    <div class="box">
+                        <div class="box-top">
+                            <span class="box-step">4. Xử lý trên Trình duyệt</span>
+                            <div class="box-name">Plotly &amp; Bộ So Sánh Đa Coin</div>
+                            <div class="box-desc">Vẽ biểu đồ nến + đường <code>VWAP</code> + vạch <code>W</code>; ở trang <code>/explore</code> gộp 1–5 coin quy đổi về gốc <code>0%</code>.</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Lưu trong phiên trình duyệt:</span>
+                            Biến bộ nhớ JS <code>STATE.marketPayload</code> (bọc <code>escHtml()</code> chống XSS).
+                        </div>
+                    </div>
+
+                    <div class="arrow">
+                        <span class="arrow-proto">Blob Download</span>
+                        <div class="arrow-line"></div>
+                        <span class="arrow-payload">Xuất tệp tại chỗ<br/>không tốn server</span>
+                    </div>
+
+                    <div class="box box-end">
+                        <div class="box-top">
+                            <span class="box-step">5. Đầu ra cho Người dùng</span>
+                            <div class="box-name">3 Trang Web &amp; File CSV</div>
+                            <div class="box-desc">Giám sát trực tiếp trên <code>/</code>, <code>/lambda</code>, so sánh biến động trên <code>/explore</code> và bấm tải file dữ liệu.</div>
+                        </div>
+                        <div class="store-box">
+                            <span class="store-label">Lưu xuống máy người dùng:</span>
+                            File tải về: <code>crypto_compare_{timestamp}.csv</code> trong thư mục <code>Downloads</code>.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        function filterUC(targetId, btn) {
+            document.querySelectorAll(".uc-section").forEach((sec) => {
+                sec.classList.toggle("hidden-uc", targetId !== "all" && sec.id !== targetId);
+            });
+            document.querySelectorAll(".btn").forEach((b) => b.classList.remove("active"));
+            if (btn) btn.classList.add("active");
+        }
+    </script>
+</body>
+</html>

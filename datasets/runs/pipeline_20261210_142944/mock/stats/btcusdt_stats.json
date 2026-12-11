@@ -1,0 +1,17 @@
+{
+  "symbol": "BTCUSDT",
+  "last_price": 48520.29,
+  "mu_annual": -15.415216453400479,
+  "sigma_annual": 0.6960079656606376,
+  "mu_per_min": -2.9328798427322068e-05,
+  "sigma_per_min": 0.000960033818158164,
+  "volume_mean": 21.626223369999998,
+  "volume_std": 29.625744035463743,
+  "volume_min": 2.94507,
+  "volume_max": 551.49382,
+  "trade_count_mean": 3780.3,
+  "trade_count_std": 2601.7751563115517,
+  "buyer_maker_ratio": 0.0,
+  "candle_count_real": 1000,
+  "source_file": "C:\\HCMUTE\\nam4ki1\\tlcn\\datasets\\runs\\pipeline_20261210_142944\\raw\\klines\\btcusdt_klines_1m.csv"
+}

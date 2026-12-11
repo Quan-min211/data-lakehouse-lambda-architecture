@@ -1,0 +1,26 @@
+{
+  "run_id": "20261210_143224",
+  "fetched_at": "2026-12-10T14:32:24.596078+00:00",
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "ZECUSDT",
+    "XRPUSDT"
+  ],
+  "files": [
+    "C:\\HCMUTE\\nam4ki1\\tlcn\\datasets\\runs\\pipeline_20261210_142944\\raw\\tickers\\ticker_24hr_snapshot.json",
+    "C:\\HCMUTE\\nam4ki1\\tlcn\\datasets\\runs\\pipeline_20261210_142944\\raw\\klines\\btcusdt_klines_1m.csv",
+    "C:\\HCMUTE\\nam4ki1\\tlcn\\datasets\\runs\\pipeline_20261210_142944\\raw\\aggtrades\\btcusdt_aggtrades.json",
+    "C:\\HCMUTE\\nam4ki1\\tlcn\\datasets\\runs\\pipeline_20261210_142944\\raw\\klines\\ethusdt_klines_1m.csv",
+    "C:\\HCMUTE\\nam4ki1\\tlcn\\datasets\\runs\\pipeline_20261210_142944\\raw\\aggtrades\\ethusdt_aggtrades.json",
+    "C:\\HCMUTE\\nam4ki1\\tlcn\\datasets\\runs\\pipeline_20261210_142944\\raw\\klines\\solusdt_klines_1m.csv",
+    "C:\\HCMUTE\\nam4ki1\\tlcn\\datasets\\runs\\pipeline_20261210_142944\\raw\\aggtrades\\solusdt_aggtrades.json",
+    "C:\\HCMUTE\\nam4ki1\\tlcn\\datasets\\runs\\pipeline_20261210_142944\\raw\\klines\\zecusdt_klines_1m.csv",
+    "C:\\HCMUTE\\nam4ki1\\tlcn\\datasets\\runs\\pipeline_20261210_142944\\raw\\aggtrades\\zecusdt_aggtrades.json",
+    "C:\\HCMUTE\\nam4ki1\\tlcn\\datasets\\runs\\pipeline_20261210_142944\\raw\\klines\\xrpusdt_klines_1m.csv",
+    "C:\\HCMUTE\\nam4ki1\\tlcn\\datasets\\runs\\pipeline_20261210_142944\\raw\\aggtrades\\xrpusdt_aggtrades.json"
+  ],
+  "total_kline_records": 5000,
+  "total_aggtrade_records": 2500
+}

@@ -250,15 +250,15 @@ html, body {
     margin-top: 4px;
 }
 
-/* Binance Instrument Ticker Header */
+/* Binance Instrument Ticker Header (Compact 2-Box Layout) */
 .lh-ticker-bar {
     display: grid;
-    grid-template-columns: minmax(250px, 1.45fr) repeat(6, minmax(95px, 1fr));
+    grid-template-columns: minmax(240px, 1.35fr) minmax(240px, 1fr);
     gap: 1px;
     background: var(--border-color);
     border: 1px solid var(--border-color);
     border-radius: 8px;
-    overflow: hidden;
+    overflow: visible;
     margin-bottom: 12px;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
 }
@@ -269,6 +269,8 @@ html, body {
     display: flex;
     flex-direction: column;
     justify-content: center;
+    border-top-left-radius: 7px;
+    border-bottom-left-radius: 7px;
 }
 
 .lh-ticker-price {
@@ -276,6 +278,137 @@ html, body {
     font-weight: 700;
     letter-spacing: -0.02em;
     line-height: 1.2;
+}
+
+.lh-stat-picker {
+    position: relative;
+    background: var(--bg-surface);
+    display: flex;
+    align-items: stretch;
+    border-top-right-radius: 7px;
+    border-bottom-right-radius: 7px;
+}
+
+.lh-stat-picker-btn {
+    width: 100%;
+    background: transparent;
+    border: none;
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    text-align: left;
+    border-top-right-radius: 7px;
+    border-bottom-right-radius: 7px;
+    transition: background-color 0.15s ease;
+}
+
+.lh-stat-picker-btn:hover {
+    background: var(--bg-subtle);
+}
+
+.lh-picker-chevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-size: 12px;
+    flex-shrink: 0;
+    transition: transform 0.16s ease, background-color 0.15s ease;
+}
+
+.lh-stat-picker-btn[aria-expanded="true"] .lh-picker-chevron,
+.lh-tab-picker-btn[aria-expanded="true"] .lh-picker-chevron {
+    transform: rotate(180deg);
+    background: var(--hybrid-blue-bg);
+    color: var(--hybrid-blue);
+    border-color: #BFDBFE;
+}
+
+.lh-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    min-width: 260px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+    padding: 5px;
+    z-index: 45;
+}
+
+.lh-dropdown-item {
+    width: 100%;
+    border: none;
+    background: transparent;
+    padding: 9px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.12s ease;
+}
+
+.lh-dropdown-item:hover {
+    background: var(--bg-hover);
+}
+
+.lh-dropdown-item.active {
+    background: #EFF6FF;
+    color: #1D4ED8;
+    font-weight: 600;
+}
+
+/* Detail Section Dropdown Bar (replaces 6 horizontal tabs) */
+.lh-detail-picker-bar {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 11px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.lh-tab-picker-btn {
+    width: 100%;
+    min-width: 260px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+    padding: 8px 12px;
+    font-size: 13.5px;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.lh-tab-picker-btn:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-strong);
 }
 
 .lh-stat {
@@ -538,12 +671,19 @@ html, body {
 }
 
 /* Responsive adjustments */
-@media (max-width: 1180px) {
+@media (max-width: 680px) {
     .lh-ticker-bar {
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: 1fr;
     }
     .lh-ticker-main {
-        grid-column: span 4;
+        border-radius: 7px 7px 0 0;
+    }
+    .lh-stat-picker,
+    .lh-stat-picker-btn {
+        border-radius: 0 0 7px 7px;
+    }
+    .lh-tab-picker-btn {
+        min-width: 210px;
     }
 }
 

@@ -1,0 +1,17 @@
+{
+  "symbol": "ETHUSDT",
+  "last_price": 1479.18,
+  "mu_annual": -8.331470413810383,
+  "sigma_annual": 0.6422395265712781,
+  "mu_per_min": -1.5851351624448977e-05,
+  "sigma_per_min": 0.0008858686901393113,
+  "volume_mean": 221.47478600000002,
+  "volume_std": 463.2119978758323,
+  "volume_min": 14.7528,
+  "volume_max": 11645.0482,
+  "trade_count_mean": 1441.199,
+  "trade_count_std": 1267.883624548799,
+  "buyer_maker_ratio": 0.0,
+  "candle_count_real": 1000,
+  "source_file": "C:\\HCMUTE\\nam4ki1\\tlcn\\datasets\\runs\\pipeline_20261210_142944\\raw\\klines\\ethusdt_klines_1m.csv"
+}

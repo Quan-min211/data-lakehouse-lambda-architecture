@@ -110,9 +110,6 @@
                 <div class="flex gap-2">
                     <button type="button" id="btn-save-api" class="lh-btn flex-1">Kết nối địa chỉ này</button>
                 </div>
-                <p id="sidebar-conn-note" class="text-[11.5px] text-slate-500 mt-2 leading-snug">
-                    Trang này chỉ kết nối vào cụm Docker Lambda. Khi hệ thống tắt, toàn bộ dữ liệu để trống để đối chiếu trung thực.
-                </p>
             </div>
 
             <!-- Auto Refresh -->
@@ -136,12 +133,6 @@
                     <span>Kiểm tra &amp; Làm mới ngay</span>
                 </button>
             </div>
-
-            <!-- Sidebar Footer Info -->
-            <div class="mt-auto p-4 text-[11.5px] text-slate-400 leading-relaxed">
-                <div class="font-medium text-slate-600 mb-0.5">Trạng thái vận hành</div>
-                <div id="sidebar-mode-summary">Đang kiểm tra kết nối cụm Docker...</div>
-            </div>
         </aside>
 
         <!-- ==================== MAIN DASHBOARD AREA ==================== -->
@@ -158,14 +149,6 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <a href="./index.html" class="lh-btn !py-1 !px-2.5 text-[12px]">
-                        <span>🌐</span>
-                        <span>Cloud 24/7</span>
-                    </a>
-                    <a href="./explore.html" class="lh-btn !py-1 !px-2.5 text-[12px]">
-                        <span>🔎</span>
-                        <span>Tra cứu &amp; So sánh</span>
-                    </a>
                     <span id="chip-source" class="lh-chip">
                         <span id="chip-source-dot" class="lh-dot" style="background:#94A3B8;"></span>
                         <span id="chip-source-text">Đang kiểm tra hệ thống...</span>
@@ -209,29 +192,43 @@
                         <span id="ticker-delta-pill" class="lh-badge badge-slate lh-num">--</span>
                     </div>
                 </div>
-                <div class="lh-stat">
-                    <div class="lh-stat-k">Giá mở cửa (Open)</div>
-                    <div id="stat-open" class="lh-stat-v lh-num">--</div>
-                </div>
-                <div class="lh-stat">
-                    <div class="lh-stat-k">Cao nhất (High)</div>
-                    <div id="stat-high" class="lh-stat-v lh-num" style="color:var(--up-green);">--</div>
-                </div>
-                <div class="lh-stat">
-                    <div class="lh-stat-k">Thấp nhất (Low)</div>
-                    <div id="stat-low" class="lh-stat-v lh-num" style="color:var(--down-red);">--</div>
-                </div>
-                <div class="lh-stat">
-                    <div class="lh-stat-k">Giá bình quân (VWAP)</div>
-                    <div id="stat-vwap" class="lh-stat-v lh-num" style="color:var(--hybrid-blue);">--</div>
-                </div>
-                <div class="lh-stat">
-                    <div class="lh-stat-k">Khối lượng (Volume)</div>
-                    <div id="stat-volume" class="lh-stat-v lh-num">--</div>
-                </div>
-                <div class="lh-stat">
-                    <div class="lh-stat-k">Số khớp lệnh (Trades)</div>
-                    <div id="stat-trades" class="lh-stat-v lh-num">--</div>
+                <div class="lh-stat-picker" id="stat-picker-wrap">
+                    <button type="button" id="stat-picker-btn" class="lh-stat-picker-btn" aria-expanded="false">
+                        <div class="min-w-0">
+                            <div class="lh-stat-k">
+                                <span id="stat-active-label">Giá bình quân (VWAP)</span>
+                                <span class="text-[11px] text-slate-400 font-normal">· nhấn để đổi chỉ số</span>
+                            </div>
+                            <div id="stat-active-value" class="lh-stat-v lh-num text-[17px]" style="color:var(--hybrid-blue);">--</div>
+                        </div>
+                        <span class="lh-picker-chevron" aria-hidden="true">▾</span>
+                    </button>
+                    <div id="stat-picker-menu" class="lh-dropdown-menu hidden" role="listbox" aria-label="Chọn chỉ số thị trường">
+                        <button type="button" class="lh-dropdown-item active" data-stat-id="stat-vwap" data-stat-label="Giá bình quân (VWAP)" data-stat-color="var(--hybrid-blue)">
+                            <span>Giá bình quân (VWAP)</span>
+                            <span id="stat-vwap" class="lh-num font-semibold" style="color:var(--hybrid-blue);">--</span>
+                        </button>
+                        <button type="button" class="lh-dropdown-item" data-stat-id="stat-open" data-stat-label="Giá mở cửa (Open)" data-stat-color="var(--text-primary)">
+                            <span>Giá mở cửa (Open)</span>
+                            <span id="stat-open" class="lh-num font-semibold">--</span>
+                        </button>
+                        <button type="button" class="lh-dropdown-item" data-stat-id="stat-high" data-stat-label="Cao nhất (High)" data-stat-color="var(--up-green)">
+                            <span>Cao nhất (High)</span>
+                            <span id="stat-high" class="lh-num font-semibold" style="color:var(--up-green);">--</span>
+                        </button>
+                        <button type="button" class="lh-dropdown-item" data-stat-id="stat-low" data-stat-label="Thấp nhất (Low)" data-stat-color="var(--down-red)">
+                            <span>Thấp nhất (Low)</span>
+                            <span id="stat-low" class="lh-num font-semibold" style="color:var(--down-red);">--</span>
+                        </button>
+                        <button type="button" class="lh-dropdown-item" data-stat-id="stat-volume" data-stat-label="Khối lượng (Volume)" data-stat-color="var(--text-primary)">
+                            <span>Khối lượng (Volume)</span>
+                            <span id="stat-volume" class="lh-num font-semibold">--</span>
+                        </button>
+                        <button type="button" class="lh-dropdown-item" data-stat-id="stat-trades" data-stat-label="Số khớp lệnh (Trades)" data-stat-color="var(--text-primary)">
+                            <span>Số khớp lệnh (Trades)</span>
+                            <span id="stat-trades" class="lh-num font-semibold">--</span>
+                        </button>
+                    </div>
                 </div>
             </section>
 
@@ -301,18 +298,42 @@
                 <div id="main-candlestick-chart" class="w-full" style="height: 460px;"></div>
             </section>
 
-            <!-- 5. DETAIL TABS BELOW CHART -->
-            <nav class="lh-tabs-nav" aria-label="Chi tiết phân tích">
-                <button type="button" class="lh-tab-btn active" data-tab="recon">Đối soát dữ liệu</button>
-                <button type="button" class="lh-tab-btn" data-tab="bench">Kết quả thực nghiệm</button>
-                <button type="button" class="lh-tab-btn" data-tab="dq">Chất lượng dữ liệu</button>
-                <button type="button" class="lh-tab-btn" data-tab="system">Trạng thái hệ thống</button>
-                <button type="button" class="lh-tab-btn" data-tab="spike">Biến động giá</button>
-                <button type="button" class="lh-tab-btn" data-tab="arch">Mô hình vận hành</button>
-            </nav>
+            <!-- 5. DETAIL SECTION DROPDOWN SELECTOR BELOW CHART -->
+            <div class="lh-detail-picker-bar" id="detail-picker-wrap">
+                <div class="text-[13.5px] font-semibold text-slate-700">Chuyên mục phân tích chi tiết</div>
+                <div class="relative flex-1 max-w-sm" id="tab-picker-container">
+                    <button type="button" id="tab-picker-btn" class="lh-tab-picker-btn" aria-expanded="false">
+                        <span id="tab-active-label" class="font-semibold text-slate-800">Nhấn để chọn mục cần xem...</span>
+                        <span class="lh-picker-chevron" aria-hidden="true">▾</span>
+                    </button>
+                    <div id="tab-picker-menu" class="lh-dropdown-menu hidden" role="listbox" aria-label="Chi tiết phân tích">
+                        <button type="button" class="lh-dropdown-item lh-tab-btn active" data-tab="none" data-tab-label="Nhấn để chọn mục cần xem...">
+                            <span>Thu gọn (Ẩn nội dung chi tiết)</span>
+                        </button>
+                        <button type="button" class="lh-dropdown-item lh-tab-btn" data-tab="recon" data-tab-label="Đối soát dữ liệu">
+                            <span>Đối soát dữ liệu</span>
+                        </button>
+                        <button type="button" class="lh-dropdown-item lh-tab-btn" data-tab="bench" data-tab-label="Kết quả thực nghiệm">
+                            <span>Kết quả thực nghiệm</span>
+                        </button>
+                        <button type="button" class="lh-dropdown-item lh-tab-btn" data-tab="dq" data-tab-label="Chất lượng dữ liệu">
+                            <span>Chất lượng dữ liệu</span>
+                        </button>
+                        <button type="button" class="lh-dropdown-item lh-tab-btn" data-tab="system" data-tab-label="Trạng thái hệ thống">
+                            <span>Trạng thái hệ thống</span>
+                        </button>
+                        <button type="button" class="lh-dropdown-item lh-tab-btn" data-tab="spike" data-tab-label="Biến động giá">
+                            <span>Biến động giá</span>
+                        </button>
+                        <button type="button" class="lh-dropdown-item lh-tab-btn" data-tab="arch" data-tab-label="Mô hình vận hành">
+                            <span>Mô hình vận hành</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
 
             <!-- ==================== TAB 1: ĐỐI SOÁT DỮ LIỆU ==================== -->
-            <section id="tab-recon" class="tab-panel space-y-4">
+            <section id="tab-recon" class="tab-panel hidden space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h3 class="text-[15px] font-bold text-slate-900">Đối soát luồng Thời gian thực (Spark Streaming) và luồng Lô (Spark Batch)</h3>

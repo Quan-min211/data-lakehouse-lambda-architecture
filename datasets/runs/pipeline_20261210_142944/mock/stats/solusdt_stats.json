@@ -1,0 +1,17 @@
+{
+  "symbol": "SOLUSDT",
+  "last_price": 60.6,
+  "mu_annual": -12.016453432770412,
+  "sigma_annual": 0.6402257553618685,
+  "mu_per_min": -2.286235432414462e-05,
+  "sigma_per_min": 0.0008830910086206358,
+  "volume_mean": 2450.521384,
+  "volume_std": 4569.258563669682,
+  "volume_min": 128.544,
+  "volume_max": 96862.206,
+  "trade_count_mean": 300.289,
+  "trade_count_std": 376.6526270703551,
+  "buyer_maker_ratio": 0.0,
+  "candle_count_real": 1000,
+  "source_file": "C:\\HCMUTE\\nam4ki1\\tlcn\\datasets\\runs\\pipeline_20261210_142944\\raw\\klines\\solusdt_klines_1m.csv"
+}
