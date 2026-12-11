@@ -29,26 +29,37 @@
                         <div class="text-[11.5px] text-slate-500">Market data platform</div>
                     </div>
                 </div>
-                <button class="lg:hidden text-slate-400 hover:text-slate-700 p-1" onclick="toggleSidebar(false)" aria-label="Đóng thanh bên">
-                    ✕
+                <button type="button" class="lh-sb-collapse-btn" onclick="toggleSidebar(false)" title="Thu gọn thanh bên" aria-label="Thu gọn thanh bên">
+                    «
                 </button>
             </div>
 
-            <!-- Page Navigation -->
-            <nav class="lh-sb-section space-y-1" aria-label="Điều hướng trang">
-                <a href="./index.html" class="lh-nav-link active">
-                    <span>🌐</span>
-                    <span>Cloud 24/7</span>
-                </a>
-                <a href="./lambda.html" class="lh-nav-link">
-                    <span>🖥️</span>
-                    <span>Hệ thống Lambda</span>
-                </a>
-                <a href="./explore.html" class="lh-nav-link">
-                    <span>🔎</span>
-                    <span>Tra cứu &amp; So sánh</span>
-                </a>
-            </nav>
+            <!-- Page Navigation (Compact Dropdown Box) -->
+            <div class="lh-sb-section">
+                <details class="lh-sb-details">
+                    <summary class="lh-sb-summary">
+                        <span class="flex items-center gap-2">
+                            <span>🌐</span>
+                            <span>Cloud 24/7</span>
+                        </span>
+                        <span class="lh-picker-chevron" aria-hidden="true">▾</span>
+                    </summary>
+                    <nav class="lh-sb-details-body space-y-1" aria-label="Điều hướng trang">
+                        <a href="./index.html" class="lh-nav-link active">
+                            <span>🌐</span>
+                            <span>Cloud 24/7</span>
+                        </a>
+                        <a href="./lambda.html" class="lh-nav-link">
+                            <span>🖥️</span>
+                            <span>Hệ thống Lambda</span>
+                        </a>
+                        <a href="./explore.html" class="lh-nav-link">
+                            <span>🔎</span>
+                            <span>Tra cứu &amp; So sánh</span>
+                        </a>
+                    </nav>
+                </details>
+            </div>
 
             <!-- Instrument Selector -->
             <div class="lh-sb-section">
@@ -93,38 +104,46 @@
                 </select>
             </div>
 
-            <!-- Serving API Connection -->
+            <!-- Connection & Auto Refresh (Consolidated Collapsible Box) -->
             <div class="lh-sb-section">
-                <div class="flex items-center justify-between mb-2">
-                    <label class="lh-sb-label mb-0" for="api-url-input">Máy chủ Cloud 24/7</label>
-                    <span id="conn-auto-badge" class="lh-badge badge-blue">Render 24/7</span>
-                </div>
-                <input id="api-url-input" type="text" class="lh-input mb-2" placeholder="https://lambda-lakehouse-api.onrender.com" value="https://lambda-lakehouse-api.onrender.com" />
-                <div class="flex gap-2">
-                    <button type="button" id="btn-save-api" class="lh-btn flex-1">Áp dụng địa chỉ</button>
-                </div>
-            </div>
-
-            <!-- Auto Refresh -->
-            <div class="lh-sb-section">
-                <div class="flex items-center justify-between mb-2.5">
-                    <span class="text-[13px] font-medium text-slate-700">Tự động làm mới</span>
-                    <label class="lh-switch">
-                        <input type="checkbox" id="auto-refresh-toggle" />
-                        <span class="lh-slider"></span>
-                    </label>
-                </div>
-                <div id="refresh-interval-box" class="mb-3 hidden">
-                    <div class="flex justify-between text-[12px] text-slate-500 mb-1">
-                        <span>Chu kỳ cập nhật</span>
-                        <span id="refresh-sec-label" class="font-semibold text-slate-700 lh-num">5 giây</span>
+                <details class="lh-sb-details">
+                    <summary class="lh-sb-summary">
+                        <span>Kết nối &amp; Làm mới</span>
+                        <span class="flex items-center gap-1.5">
+                            <span id="conn-auto-badge" class="lh-badge badge-blue">Render 24/7</span>
+                            <span class="lh-picker-chevron" aria-hidden="true">▾</span>
+                        </span>
+                    </summary>
+                    <div class="lh-sb-details-body space-y-3">
+                        <div>
+                            <label class="lh-sb-label" for="api-url-input">Máy chủ Cloud 24/7</label>
+                            <input id="api-url-input" type="text" class="lh-input mb-2" placeholder="https://lambda-lakehouse-api.onrender.com" value="https://lambda-lakehouse-api.onrender.com" />
+                            <div class="flex gap-2">
+                                <button type="button" id="btn-save-api" class="lh-btn flex-1">Áp dụng địa chỉ</button>
+                            </div>
+                        </div>
+                        <div class="pt-3 border-t border-slate-200">
+                            <div class="flex items-center justify-between mb-2.5">
+                                <span class="text-[13px] font-medium text-slate-700">Tự động làm mới</span>
+                                <label class="lh-switch">
+                                    <input type="checkbox" id="auto-refresh-toggle" />
+                                    <span class="lh-slider"></span>
+                                </label>
+                            </div>
+                            <div id="refresh-interval-box" class="mb-3 hidden">
+                                <div class="flex justify-between text-[12px] text-slate-500 mb-1">
+                                    <span>Chu kỳ cập nhật</span>
+                                    <span id="refresh-sec-label" class="font-semibold text-slate-700 lh-num">5 giây</span>
+                                </div>
+                                <input type="range" id="refresh-slider" min="3" max="30" value="5" class="w-full accent-emerald-600" />
+                            </div>
+                            <button type="button" id="btn-refresh-now" class="lh-btn lh-btn-primary w-full">
+                                <span>↻</span>
+                                <span>Làm mới dữ liệu ngay</span>
+                            </button>
+                        </div>
                     </div>
-                    <input type="range" id="refresh-slider" min="3" max="30" value="5" class="w-full accent-emerald-600" />
-                </div>
-                <button type="button" id="btn-refresh-now" class="lh-btn lh-btn-primary w-full">
-                    <span>↻</span>
-                    <span>Làm mới dữ liệu ngay</span>
-                </button>
+                </details>
             </div>
         </aside>
 
@@ -133,7 +152,7 @@
             <!-- 1. TOPBAR -->
             <header class="flex flex-wrap items-center justify-between gap-3 pb-3.5 mb-3.5 border-b border-slate-200">
                 <div class="flex items-center gap-3">
-                    <button type="button" class="lg:hidden lh-btn px-2.5 py-1.5" onclick="toggleSidebar(true)" aria-label="Mở menu">
+                    <button type="button" class="lh-btn px-2.5 py-1.5" onclick="toggleSidebar()" title="Đóng / Mở thanh menu bên trái" aria-label="Đóng mở thanh bên">
                         ☰
                     </button>
                     <div>

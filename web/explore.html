@@ -25,15 +25,26 @@
                         <div class="text-[11.5px] text-slate-500">Market data platform</div>
                     </div>
                 </div>
-                <button class="lg:hidden text-slate-400 hover:text-slate-700 p-1" onclick="toggleSidebar(false)" aria-label="Đóng thanh bên">✕</button>
+                <button type="button" class="lh-sb-collapse-btn" onclick="toggleSidebar(false)" title="Thu gọn thanh bên" aria-label="Thu gọn thanh bên">«</button>
             </div>
 
-            <!-- Page navigation -->
-            <nav class="lh-sb-section space-y-1" aria-label="Trang">
-                <a href="./index.html" class="lh-nav-link"><span>🌐</span><span>Cloud 24/7</span></a>
-                <a href="./lambda.html" class="lh-nav-link"><span>🖥️</span><span>Hệ thống Lambda</span></a>
-                <a href="./explore.html" class="lh-nav-link active"><span>🔎</span><span>Tra cứu &amp; So sánh</span></a>
-            </nav>
+            <!-- Page navigation (Compact Dropdown Box) -->
+            <div class="lh-sb-section">
+                <details class="lh-sb-details">
+                    <summary class="lh-sb-summary">
+                        <span class="flex items-center gap-2">
+                            <span>🔎</span>
+                            <span>Tra cứu &amp; So sánh</span>
+                        </span>
+                        <span class="lh-picker-chevron" aria-hidden="true">▾</span>
+                    </summary>
+                    <nav class="lh-sb-details-body space-y-1" aria-label="Trang">
+                        <a href="./index.html" class="lh-nav-link"><span>🌐</span><span>Cloud 24/7</span></a>
+                        <a href="./lambda.html" class="lh-nav-link"><span>🖥️</span><span>Hệ thống Lambda</span></a>
+                        <a href="./explore.html" class="lh-nav-link active"><span>🔎</span><span>Tra cứu &amp; So sánh</span></a>
+                    </nav>
+                </details>
+            </div>
 
             <!-- Coin selection -->
             <div class="lh-sb-section">
@@ -101,7 +112,7 @@
         <main class="lh-main">
             <header class="flex flex-wrap items-center justify-between gap-3 pb-3.5 mb-3.5 border-b border-slate-200">
                 <div class="flex items-center gap-3">
-                    <button type="button" class="lg:hidden lh-btn px-2.5 py-1.5" onclick="toggleSidebar(true)" aria-label="Mở menu">☰</button>
+                    <button type="button" class="lh-btn px-2.5 py-1.5" onclick="toggleSidebar()" title="Đóng / Mở thanh menu bên trái" aria-label="Đóng mở thanh bên">☰</button>
                     <div>
                         <h1 class="text-[18px] font-bold text-slate-900 tracking-tight leading-snug">Tra cứu & So sánh biến động</h1>
                         <p class="text-[12.5px] text-slate-500">Chọn đồng, chọn thời điểm và xem mức tăng giảm, biên độ, khối lượng giao dịch</p>

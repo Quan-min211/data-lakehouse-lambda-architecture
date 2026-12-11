@@ -134,13 +134,21 @@ function formatLagVi(seconds) {
 function toggleSidebar(open) {
     const sb = document.getElementById("sidebar");
     const bd = document.getElementById("sidebar-backdrop");
-    if (!sb || !bd) return;
-    if (open) {
-        sb.classList.add("open");
-        bd.classList.remove("hidden");
-    } else {
-        sb.classList.remove("open");
-        bd.classList.add("hidden");
+    const layout = document.querySelector(".lh-layout");
+    if (!sb) return;
+
+    const isMobile = window.innerWidth <= 960;
+    if (isMobile) {
+        const shouldOpen = typeof open === "boolean" ? open : !sb.classList.contains("open");
+        sb.classList.toggle("open", shouldOpen);
+        if (bd) bd.classList.toggle("hidden", !shouldOpen);
+    } else if (layout) {
+        const currentlyCollapsed = layout.classList.contains("sidebar-collapsed");
+        const shouldCollapse = typeof open === "boolean" ? !open : !currentlyCollapsed;
+        layout.classList.toggle("sidebar-collapsed", shouldCollapse);
+        if (bd) bd.classList.add("hidden");
+        window.dispatchEvent(new Event("resize"));
+        setTimeout(() => window.dispatchEvent(new Event("resize")), 235);
     }
 }
 
