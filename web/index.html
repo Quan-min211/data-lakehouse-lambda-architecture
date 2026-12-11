@@ -207,7 +207,12 @@
             </section>
 
             <!-- 3. 4-CELL LAMBDA WATERMARK STATUS BAR -->
-            <section class="lh-grid-box mb-3.5" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));" aria-label="Trạng thái phân luồng và chốt sổ">
+            <details class="lh-watermark-details mb-3.5">
+                <summary class="lh-watermark-summary">
+                    <span><strong>Chỉ số chốt sổ &amp; đối soát</strong><small>Mốc Watermark, độ trễ và sai số trung bình</small></span>
+                    <span class="lh-watermark-summary-action">Bấm để xem <span class="lh-picker-chevron" aria-hidden="true">⌄</span></span>
+                </summary>
+            <section class="lh-grid-box lh-watermark-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));" aria-label="Trạng thái phân luồng và chốt sổ">
                 <!-- Cell 1: Serving Route -->
                 <div class="lh-cell">
                     <div class="flex items-center justify-between gap-2">
@@ -245,6 +250,7 @@
                     <div id="wm-drift-note" class="lh-cell-note">Chênh lệch giá bình quân gia quyền</div>
                 </div>
             </section>
+            </details>
 
             <!-- 4. MAIN CANDLESTICK + VWAP + VOLUME CHART (Binance Light Style) -->
             <section class="lh-card p-4 mb-5">
