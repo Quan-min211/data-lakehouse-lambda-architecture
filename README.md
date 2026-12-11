@@ -22,6 +22,8 @@ Niên khóa: Học kỳ 1 — Năm học 2026-2027.
 | **Serving API (Swagger UI)** | **https://lambda-lakehouse-api.onrender.com/docs** | Cổng REST API `Auto-Correcting Query Merger` kết nối trực tiếp dữ liệu sàn Binance & TiDB Cloud (triển khai trên **Render**) |
 | **Cloud Warehouse & `dbt`** | **TiDB Cloud Serverless (`lakehouse_dbt`)** | Lưu trữ dữ liệu & vận hành mô hình `dbt` đa tầng (`Bronze` → `Silver` → `Gold`) theo cơ chế *Scale-to-Zero* |
 
+> **Hai đường chạy Serving:** API Local/Docker phục vụ Lambda qua Kafka/Spark, ClickHouse và Redis. Bản Cloud trên Render dùng Binance REST, cache RAM và TiDB Cloud để phục vụ demo; phần Speed View Cloud được mô phỏng đối soát. Hai chế độ được chọn theo môi trường triển khai.
+
 > [!TIP]
 > Lần đầu mở trang sau hơn 15 phút không có truy cập, giao diện trên **Vercel** sẽ hiển thị ngay lập tức và tự động đánh thức máy chủ **Render** (~20 giây) để kéo bù lịch sử 6 giờ gần nhất từ sàn Binance và chuyển sang chế độ cập nhật giá trực tiếp.
 
@@ -236,7 +238,7 @@ lakehouse-lambda-benchmark/
 │   ├── plans/                   # Kế hoạch sprint & task tracking
 │   └── process/                 # Tài liệu tiến trình thực hiện
 │
-├── tests/                       # 95 unit tests (7 nhóm) + 18 integration tests
+├── tests/                       # Test suites theo module (unit và integration)
 │   ├── test_ingestion.py
 │   ├── test_batch_layer.py
 │   ├── test_speed_layer.py
@@ -252,6 +254,8 @@ lakehouse-lambda-benchmark/
 │
 ├── web/                         # Web Dashboard hiện đại triển khai trên Vercel
 │   ├── index.html               # Giao diện Market Monitor (Light Theme)
+│   ├── lambda.html              # Giao diện Docker/Lambda tại máy người dùng
+│   ├── explore.html             # Explorer lịch sử đa coin
 │   ├── styles.css               # Hệ thống thiết kế tài chính mô phỏng sàn Binance
 │   ├── app.js                   # Kết nối Serving API trực tiếp & biểu đồ tương tác
 │   ├── vercel.json              # Cấu hình triển khai Vercel

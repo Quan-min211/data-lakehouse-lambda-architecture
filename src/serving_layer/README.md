@@ -38,6 +38,7 @@ Khi người dùng/Dashboard gửi yêu cầu lấy dữ liệu trong khoảng $
 | [`schemas.py`](./schemas.py) | **Pydantic Data Models** chuẩn hóa phản hồi (`MarketDataResponse`, `CandleData`, `ReconciliationDetail`). |
 | [`watermark_reader.py`](./watermark_reader.py) | Đọc mốc Watermark mới nhất từ ClickHouse table `lakehouse.system_watermark`. |
 | [`clickhouse_client.py`](./clickhouse_client.py) | Client tối ưu hóa truy vấn nến từ `batch_agg` và `speed_agg`. |
+| [`tidb_cloud_backend.py`](./tidb_cloud_backend.py) | Backend gọn cho Render + TiDB Cloud; lấy lịch sử Binance REST, giữ cache nóng trong tiến trình và lưu dữ liệu phục vụ vào TiDB. Speed View Cloud có phần mô phỏng phục vụ minh họa. |
 
 ---
 
@@ -49,11 +50,15 @@ Khi người dùng/Dashboard gửi yêu cầu lấy dữ liệu trong khoảng $
 | `GET` | `/api/watermark` | Lấy mốc System Watermark hiện tại của Batch Layer. |
 | `GET` | `/api/market?symbol=BTCUSDT` | Truy vấn nến nạp qua bộ ghép nối Auto-Correcting Query Merger. |
 | `GET` | `/api/reconciliation?symbol=BTCUSDT` | Báo cáo đối soát chi tiết phục vụ Benchmark 2 (Sai số VWAP giữa Speed và Batch). |
+| `GET` | `/api/system/status` | Trạng thái dependency và watermark cho dashboard. |
+| `GET` | `/api/monitor/history?hours=24` | Lịch sử benchmark/giám sát nếu TiDB đã cấu hình. |
 | `GET` | `/docs` | Interactive Swagger UI API Documentation. |
 
 ---
 
 ## 💻 Cách Khởi Động API Server
+
+Mặc định API chạy backend Local (ClickHouse + Redis). Để dùng backend Cloud, đặt `CLOUD_SERVING_MODE=tidb` và cấu hình `TIDB_HOST`, `TIDB_PORT`, `TIDB_USER`, `TIDB_PASSWORD`, `TIDB_DATABASE`. Trên Render, biến `RENDER=true` tự kích hoạt chế độ này. Có thể đặt `TIDB_SSL_CA` để chỉ định CA cho TLS. Backend Cloud lấy nến từ Binance REST, cache trong RAM theo tiến trình và đồng bộ định kỳ xuống TiDB; Speed View Cloud là dữ liệu mô phỏng đối soát.
 
 ```bash
 # Chạy trực tiếp từ mã nguồn:
