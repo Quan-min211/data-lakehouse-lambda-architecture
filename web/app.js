@@ -1925,6 +1925,42 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Symbol select & quick pills
     const symSelect = document.getElementById("symbol-select");
+    async function refreshAvailableSymbols() {
+        if (PAGE_MODE !== "docker" || !STATE.isLive) return;
+        const base = STATE.apiBaseUrl.replace(/\/+$/, "");
+        const result = await fetchJsonWithTimeout(`${base}/api/market/symbols`, 5000).catch(() => null);
+        const symbols = Array.isArray(result?.symbols) ? result.symbols : [];
+        if (!symbols.length) return;
+
+        const names = { BTCUSDT: "Bitcoin", ETHUSDT: "Ethereum", SOLUSDT: "Solana", BNBUSDT: "BNB", XRPUSDT: "XRP", DOGEUSDT: "Dogecoin", ADAUSDT: "Cardano", AVAXUSDT: "Avalanche", LINKUSDT: "Chainlink", SUIUSDT: "Sui" };
+        const available = new Set(symbols.map((s) => String(s).toUpperCase()));
+        symSelect.replaceChildren(...symbols.map((symbol) => {
+            const option = document.createElement("option");
+            option.value = symbol;
+            option.textContent = `${symbol} · ${names[symbol] || symbol.replace(/USDT$/, "")}`;
+            return option;
+        }));
+        const quickCoins = document.getElementById("quick-coins");
+        quickCoins.replaceChildren(...symbols.map((symbol) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = `lh-coin-pill${symbol === STATE.symbol ? " active" : ""}`;
+            button.dataset.coin = symbol;
+            button.textContent = symbol.replace(/USDT$/, "");
+            button.addEventListener("click", () => {
+                STATE.symbol = symbol;
+                symSelect.value = symbol;
+                quickCoins.querySelectorAll(".lh-coin-pill").forEach((item) => item.classList.toggle("active", item === button));
+                refreshDashboardData();
+            });
+            return button;
+        }));
+        if (!available.has(STATE.symbol)) STATE.symbol = symbols[0];
+        symSelect.value = STATE.symbol;
+        quickCoins.querySelectorAll(".lh-coin-pill").forEach((button) => button.classList.toggle("active", button.dataset.coin === STATE.symbol));
+    }
+    symSelect.addEventListener("focus", refreshAvailableSymbols);
+    refreshAvailableSymbols();
     symSelect.addEventListener("change", () => {
         STATE.symbol = symSelect.value;
         document.querySelectorAll("#quick-coins .lh-coin-pill").forEach((b) => {

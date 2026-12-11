@@ -297,6 +297,27 @@ def get_market_data(
     return response
 
 
+@app.get("/api/market/symbols", tags=["Market Data"])
+def get_market_symbols():
+    """Return symbols with a recent candle in the active serving backend."""
+    if _cloud_backend is not None:
+        symbols = _cloud_backend.get_available_symbols()
+        return {"symbols": symbols}
+
+    client = _ch_client.get_client()
+    if client is None:
+        return {"symbols": []}
+    try:
+        result = client.query(
+            f"SELECT symbol FROM {get_clickhouse_config().database}.speed_agg "
+            "WHERE window_start >= now() - INTERVAL 30 MINUTE "
+            "GROUP BY symbol ORDER BY symbol"
+        )
+        return {"symbols": [str(row[0]).upper() for row in result.result_rows]}
+    except Exception as exc:
+        return {"symbols": [], "error": str(exc)}
+
+
 @app.get("/api/reconciliation", response_model=List[ReconciliationDetail], tags=["Audit & Benchmark"])
 def get_reconciliation(
     symbol: str = Query("BTCUSDT", description="Cặp coin cần đối soát"),
