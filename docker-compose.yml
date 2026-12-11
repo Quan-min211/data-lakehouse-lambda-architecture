@@ -345,6 +345,8 @@ services:
       - CLICKHOUSE_DATABASE=${CLICKHOUSE_DATABASE:-lakehouse}
       - CLICKHOUSE_USER=${CLICKHOUSE_USER:-default}
       - CLICKHOUSE_PASSWORD=${CLICKHOUSE_PASSWORD:-}
+      # Run the end-to-end Iceberg Bronze -> Silver -> Gold pipeline by default.
+      - BATCH_MEDALLION_ICEBERG=${BATCH_MEDALLION_ICEBERG:-true}
       - PYTHONPATH=/app:/opt/spark/python:/opt/spark/python/lib/py4j-0.10.9.7-src.zip
     volumes:
       - ./src:/app/src
@@ -506,6 +508,7 @@ services:
       - SPARK_MASTER_URL=spark://spark-master:7077
       - BATCH_WRITE_ICEBERG=true
       - BATCH_ICEBERG_STRICT=true
+      - BATCH_MEDALLION_ICEBERG=${BATCH_MEDALLION_ICEBERG:-true}
       # Doc giao dich that tu Kafka theo offset thay vi nap lai du lieu mau tinh
       - BATCH_FROM_KAFKA=true
       - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
@@ -515,6 +518,8 @@ services:
       - ./datasets:/app/datasets
       - ./results:/app/results
       - dagster-home:/opt/dagster/dagster_home
+      # Share the pre-resolved Spark/Iceberg Maven artifacts with batch-pipeline.
+      - spark-ivy-cache:/root/.ivy2
     depends_on:
       clickhouse:
         condition: service_healthy
@@ -531,7 +536,7 @@ services:
         condition: service_started
     networks:
       - lakehouse-net
-    mem_limit: 1g
+    mem_limit: ${DAGSTER_MEM_LIMIT:-2g}
 
   # ---------------------------------------------------------------------------
   # INGESTION PRODUCER — Binance WebSocket -> Kafka (khong tu chay)

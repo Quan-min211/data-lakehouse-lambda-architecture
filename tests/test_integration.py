@@ -110,7 +110,6 @@ def kafka_producer():
             bootstrap_servers=os.environ["KAFKA_BOOTSTRAP_SERVERS"],
             value_serializer=lambda v: json.dumps(v).encode("utf-8"),
             request_timeout_ms=5000,
-            api_version_auto_timeout_ms=5000,
         )
         return producer
     except Exception as exc:
@@ -271,7 +270,6 @@ class TestKafkaConnectivity:
             admin = KafkaAdminClient(
                 bootstrap_servers=os.environ["KAFKA_BOOTSTRAP_SERVERS"],
                 request_timeout_ms=5000,
-                api_version_auto_timeout_ms=5000,
             )
             topics = admin.list_topics()
             admin.close()
@@ -282,6 +280,7 @@ class TestKafkaConnectivity:
 
     def test_kafka_produce_message(self, kafka_producer):
         """[KF-02] Produce 1 message vào test topic thành công."""
+        test_topic = "integration_smoke_test"
         test_message = {
             "trade_id": 9999999,
             "symbol": "TESTUSDT",
@@ -291,10 +290,11 @@ class TestKafkaConnectivity:
             "is_injected": True,
             "test_run": True,
         }
-        future = kafka_producer.send("crypto_trades_raw", value=test_message)
+        # Do not inject test payloads into the live ingestion topic.
+        future = kafka_producer.send(test_topic, value=test_message)
         record_metadata = future.get(timeout=10)
         kafka_producer.flush()
-        assert record_metadata.topic == "crypto_trades_raw"
+        assert record_metadata.topic == test_topic
         assert record_metadata.partition >= 0
         assert record_metadata.offset >= 0
         print(f"\n  Produced to partition={record_metadata.partition}, offset={record_metadata.offset}")

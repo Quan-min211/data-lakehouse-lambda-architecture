@@ -312,6 +312,69 @@ def system_watermark_sync(
 
 
 @asset(
+    group_name="lakehouse_batch",
+    description=(
+        "Run the snapshot-linked Iceberg Bronze -> Silver -> Gold pipeline, "
+        "then publish ClickHouse, audit, watermark, and Kafka offsets."
+    ),
+    metadata={
+        "layer": "Medallion",
+        "tables": "iceberg_catalog.bronze.crypto_trades -> "
+        "iceberg_catalog.silver.cleaned_trades -> "
+        "iceberg_catalog.gold.market_aggregates",
+        "enabled_by": "BATCH_MEDALLION_ICEBERG=true",
+    },
+)
+def medallion_iceberg_batch_run(context) -> Output[Dict[str, Any]]:
+    """Run the complete Iceberg Medallion flow as one Dagster asset."""
+    from src.batch_layer.medallion import medallion_enabled, run_medallion_batch
+
+    if not medallion_enabled():
+        raise RuntimeError(
+            "medallion_iceberg_batch_run requires BATCH_MEDALLION_ICEBERG=true"
+        )
+
+    incremental = kafka_mode_enabled()
+    kafka_read = read_kafka_records() if incremental else None
+    records = (
+        kafka_read.records
+        if kafka_read is not None
+        else load_default_records(from_kafka=False)
+    )
+    run_id = None if kafka_read is not None else _batch_run_id()
+    result = run_medallion_batch(
+        records,
+        batch_run_id=run_id,
+        kafka_read=kafka_read,
+        incremental=incremental,
+        source_type="kafka" if incremental else "file",
+    )
+    if result.get("status") == "DEGRADED":
+        raise RuntimeError(
+            "Medallion run did not pass publish gates: "
+            + ", ".join(result.get("gate_failures", []))
+        )
+    context.log.info(
+        "Medallion Iceberg run %s finished status=%s published=%s",
+        result.get("batch_run_id"),
+        result.get("status"),
+        result.get("published"),
+    )
+    return Output(
+        value=result,
+        metadata={
+            "batch_run_id": MetadataValue.text(str(result.get("batch_run_id", "unknown"))),
+            "status": MetadataValue.text(str(result.get("status", "unknown"))),
+            "published": MetadataValue.bool(bool(result.get("published", False))),
+            "gate_failures": MetadataValue.json(result.get("gate_failures", [])),
+            "bronze_snapshot_id": MetadataValue.text(str(result.get("bronze_snapshot_id", "none"))),
+            "silver_snapshot_id": MetadataValue.text(str(result.get("silver_snapshot_id", "none"))),
+            "gold_snapshot_id": MetadataValue.text(str(result.get("gold_snapshot_id", "none"))),
+        },
+    )
+
+
+@asset(
     group_name="lakehouse_maintenance",
     description="Run Iceberg full table maintenance (compaction, snapshot expiration, orphan removal) and ClickHouse OPTIMIZE FINAL.",
     metadata={
@@ -374,17 +437,24 @@ def iceberg_small_files_compaction(context) -> Output[Dict[str, Any]]:
     )
 
 
+_MEDALLION_ENABLED = os.getenv("BATCH_MEDALLION_ICEBERG", "false").strip().lower() in {"true", "1", "yes"}
+_LEGACY_BATCH_ASSETS = [
+    "bronze_crypto_trades",
+    "silver_cleaned_trades",
+    "clickhouse_quarantine_sync",
+    "gold_market_aggregates",
+    "clickhouse_batch_sync",
+    "system_watermark_sync",
+]
+
 batch_lakehouse_pipeline_job = define_asset_job(
     name="batch_lakehouse_pipeline_job",
-    selection=[
-        "bronze_crypto_trades",
-        "silver_cleaned_trades",
-        "clickhouse_quarantine_sync",
-        "gold_market_aggregates",
-        "clickhouse_batch_sync",
-        "system_watermark_sync",
-    ],
-    description="Run Bronze -> Silver -> Gold -> ClickHouse -> Watermark for the Batch Layer.",
+    selection=["medallion_iceberg_batch_run"] if _MEDALLION_ENABLED else _LEGACY_BATCH_ASSETS,
+    description=(
+        "Run the snapshot-linked Iceberg Medallion pipeline."
+        if _MEDALLION_ENABLED
+        else "Run the legacy Bronze -> Silver -> Gold -> ClickHouse -> Watermark pipeline."
+    ),
     executor_def=in_process_executor,
 )
 
@@ -418,6 +488,7 @@ all_assets = [
     gold_market_aggregates,
     clickhouse_batch_sync,
     system_watermark_sync,
+    medallion_iceberg_batch_run,
     iceberg_small_files_compaction,
 ]
 
