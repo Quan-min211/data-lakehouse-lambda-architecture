@@ -450,20 +450,7 @@ async function resolveActiveBackendUrl() {
         return STATE.apiBaseUrl.replace(/\/+$/, "");
     }
 
-    // 1. Thử kết nối trực tiếp localhost:8000 (khi mở trình duyệt ngay trên máy bàn)
-    try {
-        const localHealth = await fetchJsonWithTimeout("http://localhost:8000/health", 1800);
-        if (localHealth && localHealth.status === "healthy" && localHealth.mode !== "tidb_cloud") {
-            STATE.apiBaseUrl = "http://localhost:8000";
-            STATE.resolvedRouteSource = "docker_local";
-            STATE.lastRouteDiscoveryMs = nowMs;
-            const inp = document.getElementById("api-url-input");
-            if (inp) inp.value = STATE.apiBaseUrl;
-            return STATE.apiBaseUrl;
-        }
-    } catch (_) {}
-
-    // 2. Hỏi sổ đăng ký trên Render xem máy bàn có đang mở đường hầm Cloudflare không
+    // 1. Ưu tiên endpoint Docker đã đăng ký trên Render/TiDB để mọi máy xem đều dùng chung tunnel.
     try {
         const runtimeInfo = await fetchJsonWithTimeout(`${DEFAULT_RENDER_API_URL}/api/runtime/endpoint`, 12000);
         const dockerUrl = runtimeInfo?.docker?.url ? String(runtimeInfo.docker.url).replace(/\/+$/, "") : "";
@@ -477,6 +464,19 @@ async function resolveActiveBackendUrl() {
                 if (inp) inp.value = STATE.apiBaseUrl;
                 return STATE.apiBaseUrl;
             }
+        }
+    } catch (_) {}
+
+    // 2. Fallback localhost chỉ dùng khi không có tunnel đã đăng ký.
+    try {
+        const localHealth = await fetchJsonWithTimeout("http://localhost:8000/health", 1800);
+        if (localHealth && localHealth.status === "healthy" && localHealth.mode !== "tidb_cloud") {
+            STATE.apiBaseUrl = "http://localhost:8000";
+            STATE.resolvedRouteSource = "docker_local";
+            STATE.lastRouteDiscoveryMs = nowMs;
+            const inp = document.getElementById("api-url-input");
+            if (inp) inp.value = STATE.apiBaseUrl;
+            return STATE.apiBaseUrl;
         }
     } catch (_) {}
 
