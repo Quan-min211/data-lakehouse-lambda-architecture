@@ -36,6 +36,8 @@ services:
       KAFKA_LOG_RETENTION_BYTES: 1073741824 # 1 GB max per partition
       KAFKA_LOG_SEGMENT_BYTES: 104857600    # 100 MB segments
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # Khong dat thi image dung mac dinh /tmp/kafka-logs (nam trong container, mat khi tao lai) thay vi volume
+      KAFKA_LOG_DIRS: /tmp/kraft-combined-logs
     volumes:
       - kafka-data:/tmp/kraft-combined-logs
     networks:
@@ -159,6 +161,8 @@ services:
       SPARK_NO_DAEMONIZE: "true"
       SPARK_WORKER_MEMORY: 3g
       SPARK_WORKER_CORES: 2
+      # Moi job batch de lai /opt/spark/work/app-* (~338MB jar); khong don thi day o sau 1-2 ngay
+      SPARK_WORKER_OPTS: "-Dspark.worker.cleanup.enabled=true -Dspark.worker.cleanup.interval=1800 -Dspark.worker.cleanup.appDataTtl=3600"
       AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
       AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
       AWS_REGION: us-east-1
