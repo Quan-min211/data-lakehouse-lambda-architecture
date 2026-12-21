@@ -569,7 +569,10 @@ async function refreshDashboardData() {
 
             const market = normalizeMarketPayload(rawMarket) || { symbol: STATE.symbol, metadata: {}, data: [] };
             if (PAGE_MODE === "docker" || (Array.isArray(market.data) && market.data.length > 0)) {
+                const becameLive = !STATE.isLive;
                 STATE.isLive = true;
+                // Bao cho danh sach symbol cap nhat ngay khi vua ket noi (khong doi interval 15s)
+                if (becameLive) document.dispatchEvent(new Event("lh:live"));
                 STATE.serverMode = healthPayload?.mode || statusRes?.mode || (PAGE_MODE === "docker" ? "local_lakehouse" : "tidb_cloud");
                 STATE.marketPayload = market;
                 const reconList = Array.isArray(recon)
@@ -1964,6 +1967,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (symbolChanged) refreshDashboardData();
     }
     symSelect.addEventListener("focus", refreshAvailableSymbols);
+    document.addEventListener("lh:live", refreshAvailableSymbols);
     // Luc tai trang chua ket noi (isLive=false) nen ham thoat som; goi lai dinh ky de cap nhat khi da live
     refreshAvailableSymbols();
     setInterval(refreshAvailableSymbols, 15000);
