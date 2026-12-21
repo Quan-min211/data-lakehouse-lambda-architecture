@@ -321,6 +321,8 @@ services:
       dockerfile: Dockerfile.batch
     container_name: lakehouse-batch-pipeline
     hostname: batch-pipeline
+    # Khong tu chay khi `docker compose up -d` (moi lan chay se nap lai mock vao ClickHouse); goi dich danh nhu tren
+    profiles: ["batch"]
     # Chay xong thi thoat (restart khi that bai, khong restart khi thanh cong)
     restart: "no"
     env_file:

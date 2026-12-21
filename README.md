@@ -312,9 +312,10 @@ cp .env.example .env
 docker compose up -d
 ```
 
-Lệnh trên khởi chạy 13 dịch vụ: Kafka, MinIO, Iceberg REST, cụm Spark (master/worker), tầng tốc độ, ClickHouse, Redis, FastAPI, Streamlit, Dagster (đọc Kafka mỗi 15 phút, `BATCH_FROM_KAFKA=true`) và batch-pipeline. Hai dịch vụ chỉ chạy khi bật profile:
+Lệnh trên khởi chạy 12 dịch vụ: Kafka, MinIO, Iceberg REST, cụm Spark (master/worker), tầng tốc độ, ClickHouse, Redis, FastAPI, Streamlit và Dagster (đọc Kafka mỗi 15 phút, `BATCH_FROM_KAFKA=true`). Ba dịch vụ chỉ chạy khi bật profile hoặc gọi đích danh:
 
 ```bash
+docker compose run --rm batch-pipeline                       # batch một lần từ file (profile batch)
 docker compose --profile ingestion up -d ingestion-producer  # Binance WebSocket -> Kafka
 docker compose --profile dbt up -d spark-thrift              # Thrift Server 6 GB cho dbt
 ```
