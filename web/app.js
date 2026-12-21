@@ -1931,6 +1931,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const result = await fetchJsonWithTimeout(`${base}/api/market/symbols`, 5000).catch(() => null);
         const symbols = Array.isArray(result?.symbols) ? result.symbols : [];
         if (!symbols.length) return;
+        // Danh sach khong doi thi khong dung lai nut (tranh dong dropdown dang mo)
+        if ([...symSelect.options].map((o) => o.value).join(",") === symbols.join(",")) return;
 
         const names = { BTCUSDT: "Bitcoin", ETHUSDT: "Ethereum", SOLUSDT: "Solana", BNBUSDT: "BNB", XRPUSDT: "XRP", DOGEUSDT: "Dogecoin", ADAUSDT: "Cardano", AVAXUSDT: "Avalanche", LINKUSDT: "Chainlink", SUIUSDT: "Sui" };
         const available = new Set(symbols.map((s) => String(s).toUpperCase()));
@@ -1955,12 +1957,16 @@ document.addEventListener("DOMContentLoaded", () => {
             });
             return button;
         }));
-        if (!available.has(STATE.symbol)) STATE.symbol = symbols[0];
+        const symbolChanged = !available.has(STATE.symbol);
+        if (symbolChanged) STATE.symbol = symbols[0];
         symSelect.value = STATE.symbol;
         quickCoins.querySelectorAll(".lh-coin-pill").forEach((button) => button.classList.toggle("active", button.dataset.coin === STATE.symbol));
+        if (symbolChanged) refreshDashboardData();
     }
     symSelect.addEventListener("focus", refreshAvailableSymbols);
+    // Luc tai trang chua ket noi (isLive=false) nen ham thoat som; goi lai dinh ky de cap nhat khi da live
     refreshAvailableSymbols();
+    setInterval(refreshAvailableSymbols, 15000);
     symSelect.addEventListener("change", () => {
         STATE.symbol = symSelect.value;
         document.querySelectorAll("#quick-coins .lh-coin-pill").forEach((b) => {
