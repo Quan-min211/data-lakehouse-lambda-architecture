@@ -1,0 +1,44 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 15
+skinparam ActivityBorderThickness 1.4
+skinparam ActivityDiamondFontSize 14
+skinparam ArrowFontSize 13
+skinparam Padding 5
+
+start
+:Nhận bản tin giao dịch từ Binance WebSocket;
+
+if (Hợp lệ cấu trúc JSON và đủ trường?) then (Sai)
+  :Đóng gói DLQEvent đẩy vào\nKafka DLQ (crypto_trades_dlq);
+  stop
+else (Đúng)
+  :Chuẩn hóa thành bản ghi TradeEvent;
+endif
+
+if (Phát hiện khuyết chuỗi trade_id?) then (Có)
+  :Gọi bất đồng bộ REST Backfill\nbù các giao dịch bị thiếu;
+else (Không)
+endif
+
+if (Bật bộ tiêm lỗi FaultInjector?) then (Có: rút r ∈ [0, 1))
+  switch (Đối chiếu ngưỡng xác suất cộng dồn)
+  case ( Sai giá trị )
+    :Gán giá âm / KL = 0\n(schema_invalid);
+  case ( Đến trễ )
+    :Lùi trade_time 60–300s\n(late_data);
+  case ( Đảo thứ tự )
+    :Giữ vào hàng đợi ≤ 1.000\n(out_of_order);
+  case ( Trùng mã )
+    :Nhân bản cùng trade_id\n(duplicate);
+  case ( Không lỗi )
+    :Giữ nguyên bản ghi sạch;
+  endswitch
+else (Không)
+endif
+
+:Phát sự kiện lên Kafka (crypto_trades_raw)\nvà xả toàn bộ hàng đợi tạm khi dừng tiến trình;
+stop
+@enduml

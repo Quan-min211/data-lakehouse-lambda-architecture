@@ -1,0 +1,145 @@
+<mxfile host="app.diagrams.net" modified="2026-12-21T08:53:00.000Z" agent="draw.io" version="24.7.17" type="device">
+  <diagram id="speed-dual-write-3-5" name="Hinh 3.5 - Tang Toc Do va Co Che Ghi Kep">
+    <mxGraphModel dx="1150" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="940" pageHeight="540" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- ==================== PHA 1 (GIU NGUYEN MAU SAC & NOI DUNG GOC) ==================== -->
+        <mxCell id="grp_pha1" value="Pha 1: Đọc luồng &amp;amp; tổng hợp trên Spark" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fillColor=#EFF6FF;strokeColor=#3B6FD8;strokeWidth=1.5;fontFamily=Arial;fontSize=14;fontStyle=1;fontColor=#1E3A8A;" vertex="1" parent="1">
+          <mxGeometry x="20" y="16" width="380" height="504" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p1_1" value="Bắt đầu chu kỳ micro-batch (5 giây)" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3B6FD8;strokeWidth=1.5;fontFamily=Arial;fontSize=12.5;fontColor=#1E293B;" vertex="1" parent="1">
+          <mxGeometry x="44" y="56" width="332" height="48" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p1_2" value="Đọc offset mới từ crypto_trades_raw&lt;br&gt;(tối đa 50 000 bản ghi/chu kỳ)" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3B6FD8;strokeWidth=1.5;fontFamily=Arial;fontSize=12.5;fontColor=#1E293B;" vertex="1" parent="1">
+          <mxGeometry x="44" y="128" width="332" height="52" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p1_3" value="parse_kafka_stream(): giải mã JSON,&lt;br&gt;tạo event_time từ trade_time" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3B6FD8;strokeWidth=1.5;fontFamily=Arial;fontSize=12.5;fontColor=#1E293B;" vertex="1" parent="1">
+          <mxGeometry x="44" y="204" width="332" height="52" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p1_4" value="Lọc hợp lệ (price, quantity, trade_time &amp;gt; 0,&lt;br&gt;loại NaN và vô cực)" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3B6FD8;strokeWidth=1.5;fontFamily=Arial;fontSize=12.5;fontColor=#1E293B;" vertex="1" parent="1">
+          <mxGeometry x="44" y="280" width="332" height="52" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p1_5" value="withWatermark(1 phút) &amp;amp;&lt;br&gt;dropDuplicatesWithinWatermark(symbol, trade_id)" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3B6FD8;strokeWidth=1.5;fontFamily=Arial;fontSize=12.5;fontColor=#1E293B;" vertex="1" parent="1">
+          <mxGeometry x="44" y="356" width="332" height="52" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p1_6" value="Gom cửa sổ 1 phút theo symbol:&lt;br&gt;tính OHLCV, VWAP, is_spike → collect()" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3B6FD8;strokeWidth=1.5;fontFamily=Arial;fontSize=12.5;fontColor=#1E293B;" vertex="1" parent="1">
+          <mxGeometry x="44" y="436" width="332" height="56" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== PHA 2 (GIU NGUYEN MAU SAC & NOI DUNG GOC) ==================== -->
+        <mxCell id="grp_pha2" value="Pha 2: Ghi kép ClickHouse - Redis &amp;amp; chốt checkpoint" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fillColor=#ECFDF5;strokeColor=#1F7A63;strokeWidth=1.5;fontFamily=Arial;fontSize=14;fontStyle=1;fontColor=#134E4A;" vertex="1" parent="1">
+          <mxGeometry x="496" y="16" width="424" height="504" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p2_1" value="write_batch_from_spark() nhận tập nến" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F7A63;strokeWidth=1.6;fontFamily=Arial;fontSize=12.5;fontStyle=1;fontColor=#1E293B;" vertex="1" parent="1">
+          <mxGeometry x="520" y="56" width="340" height="48" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p2_dec1" value="Có dòng mới?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B45309;strokeWidth=1.6;fontFamily=Arial;fontSize=12.5;fontStyle=1;fontColor=#1E293B;" vertex="1" parent="1">
+          <mxGeometry x="600" y="128" width="180" height="56" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p2_write_ch" value="Ghi lakehouse.speed_agg (ClickHouse)&lt;br&gt;kèm dấu thời gian created_at UTC" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F7A63;strokeWidth=1.5;fontFamily=Arial;fontSize=12.5;fontColor=#1E293B;" vertex="1" parent="1">
+          <mxGeometry x="525" y="212" width="330" height="52" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p2_dec2" value="Ghi ClickHouse&lt;br&gt;thành công?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B45309;strokeWidth=1.6;fontFamily=Arial;fontSize=12.5;fontStyle=1;fontColor=#1E293B;" vertex="1" parent="1">
+          <mxGeometry x="595" y="290" width="190" height="62" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p2_fail" value="Dừng truy vấn streaming;&lt;br&gt;container tự khởi động&lt;br&gt;lại từ checkpoint" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFF1F2;strokeColor=#BE123C;strokeWidth=1.5;fontFamily=Arial;fontSize=11.5;fontColor=#1E293B;" vertex="1" parent="1">
+          <mxGeometry x="512" y="376" width="164" height="58" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p2_redis" value="Ghi Redis pipeline&lt;br&gt;speed:candle:{SYM}:latest&lt;br&gt;(TTL 3 600s; lỗi → nghỉ 30s)" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4F46E5;strokeWidth=1.5;fontFamily=Arial;fontSize=11.5;fontColor=#1E293B;" vertex="1" parent="1">
+          <mxGeometry x="692" y="376" width="176" height="58" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p2_ckpt" value="Ghi xác nhận vào checkpoint&lt;br&gt;→ Chờ chu kỳ 5 giây kế tiếp" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#D1FAE5;strokeColor=#1F7A63;strokeWidth=1.6;fontFamily=Arial;fontSize=12.5;fontStyle=1;fontColor=#1E293B;" vertex="1" parent="1">
+          <mxGeometry x="540" y="454" width="300" height="48" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== MUI TEN XANH TRONG PHA 1 ==================== -->
+        <mxCell id="e_p1_12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#3B6FD8;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="p1_1" target="p1_2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p1_23" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#3B6FD8;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="p1_2" target="p1_3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p1_34" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#3B6FD8;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="p1_3" target="p1_4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p1_45" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#3B6FD8;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="p1_4" target="p1_5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p1_56" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#3B6FD8;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="p1_5" target="p1_6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== MUI TEN DEN DA SUA: DI VUONG GOC GIUA KHE TRONG x=448 ==================== -->
+        <mxCell id="e_foreach_batch" value="foreachBatch" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#111827;strokeWidth=1.8;endArrow=block;endFill=1;fontFamily=Arial;fontSize=12.5;fontStyle=1;fontColor=#111827;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="p1_6" target="p2_1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="448" y="464" />
+              <mxPoint x="448" y="80" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- ==================== MUI TEN TRONG PHA 2 ==================== -->
+        <mxCell id="e_p2_1d1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F7A63;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="p2_1" target="p2_dec1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_p2_d1_yes" value="Có" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F7A63;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Arial;fontSize=12;labelBackgroundColor=#ECFDF5;" edge="1" parent="1" source="p2_dec1" target="p2_write_ch">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_p2_d1_no" value="Không" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#475569;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Arial;fontSize=12;labelBackgroundColor=#ECFDF5;exitX=1;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="p2_dec1" target="p2_ckpt">
+          <mxGeometry x="-0.78" relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="894" y="156" />
+              <mxPoint x="894" y="478" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e_p2_ch_d2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F7A63;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="p2_write_ch" target="p2_dec2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_p2_d2_no" value="Không" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#BE123C;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Arial;fontSize=12;labelBackgroundColor=#ECFDF5;exitX=0;exitY=0.5;entryX=0.45;entryY=0;" edge="1" parent="1" source="p2_dec2" target="p2_fail">
+          <mxGeometry x="-0.2" relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="586" y="321" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e_p2_d2_yes" value="Có" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F7A63;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Arial;fontSize=12;labelBackgroundColor=#ECFDF5;exitX=1;exitY=0.5;entryX=0.55;entryY=0;" edge="1" parent="1" source="p2_dec2" target="p2_redis">
+          <mxGeometry x="-0.2" relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="789" y="321" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e_p2_redis_ckpt" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#1F7A63;strokeWidth=1.5;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.72;entryY=0;" edge="1" parent="1" source="p2_redis" target="p2_ckpt">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -15,3 +15,5 @@
 2026-12-11 18:02:38 [INFO] [hourly_monitor] Đã đồng bộ 2/2 dòng giám sát lên TiDB Cloud.
 ồng bộ 2/2 dòng giám sát lên TiDB Cloud.
 
+2026-12-11 18:42:07 [ERROR] [hourly_monitor] Serving API http://localhost:8000 không phản hồi: <urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>
+2026-12-11 18:42:07 [INFO] [hourly_monitor] Đã đồng bộ 0/0 dòng giám sát lên TiDB Cloud.

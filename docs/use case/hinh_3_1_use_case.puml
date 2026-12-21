@@ -1,0 +1,44 @@
+@startuml
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam actorStyle stickman
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 14
+skinparam nodesep 20
+skinparam ranksep 36
+
+skinparam usecase {
+  BorderColor Black
+  BackgroundColor White
+  BorderThickness 1.3
+}
+skinparam rectangle {
+  BorderColor Black
+  BorderThickness 1.5
+}
+
+actor "Nhà phân tích\nthị trường" as Analyst
+actor "Kỹ sư dữ liệu" as DE
+actor "Sàn giao dịch\nBinance" as Binance
+
+rectangle "Hệ thống Data Lakehouse theo kiến trúc Lambda" {
+  usecase "UC1: Giám sát nến OHLCV,\nVWAP thời gian thực" as UC1
+  usecase "UC2: Nhận cảnh báo\nđột biến giá" as UC2
+  usecase "UC3: Kiểm toán sai số\nđối soát hai tầng" as UC3
+  usecase "UC4: Tra cứu bản ghi\ncách ly chất lượng" as UC4
+  usecase "UC5: Điều phối lô Medallion\nvà gộp tệp Iceberg" as UC5
+  usecase "UC6: Tiếp nhận luồng\ngiao dịch WS/REST" as UC6
+
+  UC1 <.. UC2 : <<extend>>
+  UC5 ..> UC6 : <<include>>
+}
+
+Analyst -- UC1
+Analyst -- UC3
+DE -- UC3
+DE -- UC4
+DE -- UC5
+UC6 -- Binance
+@enduml

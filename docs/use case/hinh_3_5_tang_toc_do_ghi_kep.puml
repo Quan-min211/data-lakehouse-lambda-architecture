@@ -1,0 +1,177 @@
+@startdot
+digraph SpeedDualWrite {
+  graph [
+    rankdir=TB,
+    fontname="Arial",
+    fontsize=13,
+    bgcolor="white",
+    nodesep=0.38,
+    ranksep=0.42,
+    pad=0.2,
+    compound=true
+  ];
+  node [
+    fontname="Arial",
+    fontsize=11.5,
+    fontcolor="#1E293B",
+    style="rounded,filled",
+    fillcolor="#FFFFFF",
+    penwidth=1.5
+  ];
+  edge [
+    fontname="Arial",
+    fontsize=11,
+    fontcolor="#334155",
+    penwidth=1.4,
+    arrowsize=0.8
+  ];
+
+  /* ==================== PHA 1 (GIU NGUYEN 100% MAU SAC & NOI DUNG GOC) ==================== */
+  subgraph cluster_pha1 {
+    label="Pha 1: Đọc luồng & tổng hợp trên Spark";
+    labeljust="l";
+    fontname="Arial Bold";
+    fontsize=13;
+    fontcolor="#1E3A8A";
+    style="rounded,filled";
+    fillcolor="#EFF6FF";
+    color="#3B6FD8";
+    penwidth=1.5;
+    margin=16;
+
+    node [color="#3B6FD8", width=3.9, height=0.62];
+    p1_1 [label="Bắt đầu chu kỳ micro-batch (5 giây)"];
+    p1_2 [label="Đọc offset mới từ crypto_trades_raw\n(tối đa 50 000 bản ghi/chu kỳ)"];
+    p1_3 [label="parse_kafka_stream(): giải mã JSON,\ntạo event_time từ trade_time"];
+    p1_4 [label="Lọc hợp lệ (price, quantity, trade_time > 0,\nloại NaN và vô cực)"];
+    p1_5 [label="withWatermark(1 phút) &\ndropDuplicatesWithinWatermark(symbol, trade_id)"];
+    p1_6 [label="Gom cửa sổ 1 phút theo symbol:\ntính OHLCV, VWAP, is_spike → collect()"];
+
+    p1_1 -> p1_2 [color="#3B6FD8"];
+    p1_2 -> p1_3 [color="#3B6FD8"];
+    p1_3 -> p1_4 [color="#3B6FD8"];
+    p1_4 -> p1_5 [color="#3B6FD8"];
+    p1_5 -> p1_6 [color="#3B6FD8"];
+  }
+
+  /* ==================== HANH LANG GIUA 2 PHA CHO MUI TEN DEN foreachBatch ==================== */
+  m_top [shape=point, width=0.015, height=0.015, label="", color="#111827", fillcolor="#111827"];
+  m_lbl [shape=plain, style="", fillcolor="none", fontname="Arial", fontsize=11.5, fontcolor="#111827", label="foreachBatch"];
+  m_bot [shape=point, width=0.015, height=0.015, label="", color="#111827", fillcolor="#111827"];
+
+  m_top -> m_lbl [dir=none, color="#111827", penwidth=1.7, weight=30];
+  m_lbl -> m_bot [dir=none, color="#111827", penwidth=1.7, weight=30];
+
+  /* ==================== PHA 2 (GIU NGUYEN 100% MAU SAC & NOI DUNG GOC) ==================== */
+  subgraph cluster_pha2 {
+    label="Pha 2: Ghi kép ClickHouse - Redis & chốt checkpoint";
+    labeljust="l";
+    fontname="Arial Bold";
+    fontsize=13;
+    fontcolor="#134E4A";
+    style="rounded,filled";
+    fillcolor="#ECFDF5";
+    color="#1F7A63";
+    penwidth=1.5;
+    margin=16;
+
+    p2_1 [
+      color="#1F7A63",
+      fontname="Arial Bold",
+      width=4.0,
+      height=0.62,
+      label="write_batch_from_spark() nhận tập nến"
+    ];
+
+    p2_d1 [
+      shape=diamond,
+      style="filled",
+      fillcolor="#FFFFFF",
+      color="#B45309",
+      fontname="Arial Bold",
+      width=2.3,
+      height=0.78,
+      label="Có dòng mới?"
+    ];
+
+    p2_ch [
+      color="#1F7A63",
+      width=3.8,
+      height=0.64,
+      label="Ghi lakehouse.speed_agg (ClickHouse)\nkèm dấu thời gian created_at UTC"
+    ];
+
+    p2_d2 [
+      shape=diamond,
+      style="filled",
+      fillcolor="#FFFFFF",
+      color="#B45309",
+      fontname="Arial Bold",
+      width=2.5,
+      height=0.86,
+      label="Ghi ClickHouse\nthành công?"
+    ];
+
+    p2_fail [
+      color="#BE123C",
+      fillcolor="#FFF1F2",
+      fontsize=10.5,
+      width=2.05,
+      height=0.78,
+      label="Dừng truy vấn streaming;\ncontainer tự khởi động\nlại từ checkpoint"
+    ];
+
+    p2_redis [
+      color="#4F46E5",
+      fillcolor="#FFFFFF",
+      fontsize=10.5,
+      width=2.35,
+      height=0.78,
+      label="Ghi Redis pipeline\nspeed:candle:{SYM}:latest\n(TTL 3 600s; lỗi → nghỉ 30s)"
+    ];
+
+    p2_ckpt [
+      color="#1F7A63",
+      fillcolor="#D1FAE5",
+      fontname="Arial Bold",
+      width=3.5,
+      height=0.64,
+      label="Ghi xác nhận vào checkpoint\n→ Chờ chu kỳ 5 giây kế tiếp"
+    ];
+
+    r_top [shape=point, width=0.015, height=0.015, label="", color="#475569", fillcolor="#475569"];
+    r_bot [shape=point, width=0.015, height=0.015, label="", color="#475569", fillcolor="#475569"];
+
+    p2_1 -> p2_d1 [color="#1F7A63"];
+    p2_d1 -> p2_ch [color="#1F7A63", label=" Có"];
+    p2_ch -> p2_d2 [color="#1F7A63"];
+    p2_d2 -> p2_fail [color="#BE123C", xlabel="Không  "];
+    p2_d2 -> p2_redis [color="#1F7A63", label=" Có"];
+    p2_redis -> p2_ckpt [color="#1F7A63"];
+    p2_fail -> p2_ckpt [style=invis];
+
+    r_top -> r_bot [dir=none, color="#475569", penwidth=1.4, weight=25];
+    { rank=same; p2_fail; p2_redis; p2_fail -> p2_redis [style=invis]; }
+    { rank=same; p2_d1; r_top; p2_d1:e -> r_top [dir=none, color="#475569", penwidth=1.4, label="  Không  "]; }
+    { rank=same; p2_ckpt; r_bot; p2_ckpt:e -> r_bot [dir=back, color="#475569", penwidth=1.4]; }
+  }
+
+  /* ==================== CAN HANG NGANG & NOI MUI TEN DEN GIUA 2 PHA ==================== */
+  {
+    rank=same;
+    p1_1; m_top; p2_1;
+    p1_1 -> m_top [style=invis, weight=10];
+    m_top -> p2_1:w [color="#111827", penwidth=1.7];
+  }
+  {
+    rank=same;
+    p1_3; m_lbl;
+    p1_3 -> m_lbl [style=invis, weight=10];
+  }
+  {
+    rank=same;
+    p1_6; m_bot;
+    p1_6:e -> m_bot [dir=none, color="#111827", penwidth=1.7];
+  }
+}
+@enddot

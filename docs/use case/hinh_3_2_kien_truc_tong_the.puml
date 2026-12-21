@@ -1,0 +1,77 @@
+@startuml
+top to bottom direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam linetype ortho
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 13
+skinparam nodesep 32
+skinparam ranksep 48
+
+skinparam package {
+  BorderColor Black
+  BackgroundColor White
+  BorderThickness 1.4
+}
+
+skinparam rectangle {
+  BorderColor Black
+  BackgroundColor White
+  BorderThickness 1.3
+}
+
+package "1. Phân hệ thu thập dữ liệu\n" {
+  [Nguồn giao dịch Binance\n(WebSocket / REST)] as Binance
+  [Apache Kafka (KRaft)] as Kafka
+  Binance -right-> Kafka
+}
+
+package "3. Phân hệ xử lý (Lambda & Medallion)\n" {
+  [Tầng tốc độ (Speed Layer)\nSpark Structured Streaming] as Speed
+  [Bộ điều phối\nDagster] as Dagster
+  [Tầng xử lý lô (Batch Layer)\nSpark Batch & DQ Gate] as Batch
+  Speed -[hidden]right-> Dagster
+  Dagster -right-> Batch
+}
+
+package "2. Lưu trữ Data Lakehouse\n" {
+  [Iceberg REST Catalog] as Catalog
+  [MinIO & Apache Iceberg\n(Bronze - Silver - Gold)] as Iceberg
+  Catalog -down-> Iceberg
+}
+
+package "4. Phân hệ phục vụ và đối soát\n" {
+  [Redis Hot Cache] as Redis
+  [ClickHouse OLAP] as CH
+  [FastAPI (Auto-Correcting Query Merger)] as API
+  Redis -[hidden]right-> CH
+  Redis -down-> API
+  CH -down-> API
+}
+
+package "Mở rộng Đám mây\n" {
+  [TiDB Cloud Serverless] as TiDB
+  [Cloudflare Tunnel] as Tunnel
+  TiDB -[hidden]down-> Tunnel
+}
+
+package "5. Phân hệ trình diễn và giám sát\n" {
+  [Streamlit Dashboard] as Streamlit
+  [Web Dashboard (Vercel)] as Vercel
+  Streamlit -[hidden]right-> Vercel
+}
+
+Kafka -down-> Speed
+Kafka -down-> Batch
+Batch <-right-> Iceberg
+Speed -down-> Redis
+Speed -down-> CH
+Batch -down-> CH
+TiDB <.down.> API
+API <.right.> Tunnel
+API -down-> Streamlit
+API -down-> Vercel
+Tunnel .down.> Vercel
+@enduml

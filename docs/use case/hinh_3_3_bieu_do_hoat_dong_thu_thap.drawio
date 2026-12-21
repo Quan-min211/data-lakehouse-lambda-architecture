@@ -1,0 +1,201 @@
+<mxfile host="app.diagrams.net" modified="2026-12-21T08:40:00.000Z" agent="draw.io" version="24.7.17" type="device">
+  <diagram id="activity-ingestion-3-3" name="Hinh 3.3 - Bieu Do Hoat Dong Thu Thap va Tiem Loi">
+    <mxGraphModel dx="1120" dy="720" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="920" pageHeight="560" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Start node -->
+        <mxCell id="start" value="" style="ellipse;html=1;shape=startState;fillColor=#000000;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="445" y="14" width="26" height="26" as="geometry" />
+        </mxCell>
+
+        <!-- Step 1: Nhan ban tin WS -->
+        <mxCell id="act_ws" value="Nhận bản tin giao dịch từ Binance WebSocket" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="308" y="58" width="300" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- Decision 1: Hop le schema? -->
+        <mxCell id="dec_valid" value="Hợp lệ cấu trúc?&lt;br&gt;(s, a, p, q, T)" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="373" y="118" width="170" height="62" as="geometry" />
+        </mxCell>
+
+        <!-- Branch Khong: DLQ -->
+        <mxCell id="act_dlq" value="Đẩy bản ghi lỗi vào&lt;br&gt;Kafka DLQ (crypto_trades_dlq)" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="630" y="125" width="210" height="48" as="geometry" />
+        </mxCell>
+
+        <mxCell id="end_dlq" value="" style="ellipse;html=1;shape=endState;fillColor=#000000;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="866" y="136" width="26" height="26" as="geometry" />
+        </mxCell>
+
+        <!-- Step 2: Chuan hoa & kiem tra gap -->
+        <mxCell id="dec_gap" value="Khuyết chuỗi&lt;br&gt;trade_id?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="383" y="204" width="150" height="58" as="geometry" />
+        </mxCell>
+
+        <mxCell id="act_backfill" value="Gọi bất đồng bộ REST Backfill&lt;br&gt;bù các giao dịch thiếu" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="80" y="209" width="220" height="48" as="geometry" />
+        </mxCell>
+
+        <!-- Decision 3: FaultInjector -->
+        <mxCell id="dec_fault" value="Rút xác suất cộng dồn&lt;br&gt;FaultInjector r ∈ [0, 1)" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="358" y="286" width="200" height="64" as="geometry" />
+        </mxCell>
+
+        <!-- 5 nhanh ket qua -->
+        <mxCell id="f_invalid" value="1. Sai giá trị&lt;br&gt;(Giá âm / KL = 0)" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.3;fontFamily=Times New Roman;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="24" y="382" width="156" height="52" as="geometry" />
+        </mxCell>
+
+        <mxCell id="f_late" value="2. Đến trễ&lt;br&gt;(Lùi 60 – 300 giây)" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.3;fontFamily=Times New Roman;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="198" y="382" width="160" height="52" as="geometry" />
+        </mxCell>
+
+        <mxCell id="f_clean" value="3. Không tiêm lỗi&lt;br&gt;(Giữ bản ghi chuẩn)" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.3;fontFamily=Times New Roman;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="376" y="382" width="164" height="52" as="geometry" />
+        </mxCell>
+
+        <mxCell id="f_ooo" value="4. Đảo thứ tự&lt;br&gt;(Hàng đợi ≤ 1.000)" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.3;fontFamily=Times New Roman;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="558" y="382" width="162" height="52" as="geometry" />
+        </mxCell>
+
+        <mxCell id="f_dup" value="5. Nhân bản trùng&lt;br&gt;(Trùng trade_id)" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.3;fontFamily=Times New Roman;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="738" y="382" width="158" height="52" as="geometry" />
+        </mxCell>
+
+        <!-- Step cuoi: Gui Kafka + drain -->
+        <mxCell id="act_kafka" value="Phát sự kiện lên Kafka (crypto_trades_raw) &amp;amp; Xả hàng đợi tạm khi đóng kết nối" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="218" y="466" width="480" height="42" as="geometry" />
+        </mxCell>
+
+        <!-- End node -->
+        <mxCell id="stop" value="" style="ellipse;html=1;shape=endState;fillColor=#000000;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="445" y="526" width="26" height="26" as="geometry" />
+        </mxCell>
+
+        <!-- Edges -->
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;" edge="1" parent="1" source="start" target="act_ws">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;" edge="1" parent="1" source="act_ws" target="dec_valid">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_valid_no" value="Sai" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;fontFamily=Times New Roman;fontSize=13;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="dec_valid" target="act_dlq">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_dlq_end" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;" edge="1" parent="1" source="act_dlq" target="end_dlq">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_valid_yes" value="Đúng" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;fontFamily=Times New Roman;fontSize=13;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="dec_valid" target="dec_gap">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_gap_yes" value="Có" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;fontFamily=Times New Roman;fontSize=13;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="dec_gap" target="act_backfill">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_backfill_kafka" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;exitX=0;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="act_backfill" target="act_kafka">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="12" y="233" />
+              <mxPoint x="12" y="487" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e_gap_next" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;" edge="1" parent="1" source="dec_gap" target="dec_fault">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ef1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;exitX=0;exitY=0.5;entryX=0.5;entryY=0;" edge="1" parent="1" source="dec_fault" target="f_invalid">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="102" y="318" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="ef2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;exitX=0.2;exitY=0.8;entryX=0.5;entryY=0;" edge="1" parent="1" source="dec_fault" target="f_late">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="398" y="364" />
+              <mxPoint x="278" y="364" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="ef3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="dec_fault" target="f_clean">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ef4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;exitX=0.8;exitY=0.8;entryX=0.5;entryY=0;" edge="1" parent="1" source="dec_fault" target="f_ooo">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="518" y="364" />
+              <mxPoint x="639" y="364" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="ef5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0.5;entryY=0;" edge="1" parent="1" source="dec_fault" target="f_dup">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="817" y="318" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Join 5 nhanh ve act_kafka -->
+        <mxCell id="ej1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.1;entryY=0;" edge="1" parent="1" source="f_invalid" target="act_kafka">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="102" y="450" />
+              <mxPoint x="266" y="450" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="ej2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.3;entryY=0;" edge="1" parent="1" source="f_late" target="act_kafka">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="278" y="450" />
+              <mxPoint x="362" y="450" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="ej3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="f_clean" target="act_kafka">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ej4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.7;entryY=0;" edge="1" parent="1" source="f_ooo" target="act_kafka">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="639" y="450" />
+              <mxPoint x="554" y="450" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="ej5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.9;entryY=0;" edge="1" parent="1" source="f_dup" target="act_kafka">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="817" y="450" />
+              <mxPoint x="650" y="450" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="e_end" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;" edge="1" parent="1" source="act_kafka" target="stop">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

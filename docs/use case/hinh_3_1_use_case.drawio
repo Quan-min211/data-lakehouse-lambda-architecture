@@ -1,0 +1,94 @@
+<mxfile host="app.diagrams.net" modified="2026-12-21T07:45:00.000Z" agent="draw.io" version="24.7.17" type="device">
+  <diagram id="uml-use-case-3-1" name="Hinh 3.1 - Use Case Tong Quat">
+    <mxGraphModel dx="1050" dy="620" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="860" pageHeight="380" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Khung ranh gioi he thong (System Boundary) -->
+        <mxCell id="sys_boundary" value="Hệ thống Data Lakehouse theo kiến trúc Lambda" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=center;fontFamily=Times New Roman;fontSize=15;fontStyle=1;spacingTop=6;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="155" y="14" width="555" height="340" as="geometry" />
+        </mxCell>
+
+        <!-- Primary Actor 1: Nha phan tich thi truong (Ben trai tren) -->
+        <mxCell id="actor_analyst" value="Nhà phân tích&lt;br&gt;thị trường" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontFamily=Times New Roman;fontSize=14;fontStyle=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="52" y="72" width="34" height="66" as="geometry" />
+        </mxCell>
+
+        <!-- Primary Actor 2: Ky su du lieu (Ben trai duoi) -->
+        <mxCell id="actor_de" value="Kỹ sư dữ liệu" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontFamily=Times New Roman;fontSize=14;fontStyle=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="52" y="220" width="34" height="66" as="geometry" />
+        </mxCell>
+
+        <!-- Secondary Actor 3: San Binance (Ben phai) -->
+        <mxCell id="actor_binance" value="Sàn giao dịch&lt;br&gt;Binance" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontFamily=Times New Roman;fontSize=14;fontStyle=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="766" y="233" width="34" height="66" as="geometry" />
+        </mxCell>
+
+        <!-- Cac Use Case cot trai -->
+        <mxCell id="uc1" value="UC1: Giám sát nến OHLCV,&lt;br&gt;VWAP thời gian thực" style="ellipse;whiteSpace=wrap;html=1;fontFamily=Times New Roman;fontSize=14;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;" vertex="1" parent="1">
+          <mxGeometry x="176" y="50" width="230" height="58" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc3" value="UC3: Kiểm toán sai số&lt;br&gt;đối soát hai tầng" style="ellipse;whiteSpace=wrap;html=1;fontFamily=Times New Roman;fontSize=14;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;" vertex="1" parent="1">
+          <mxGeometry x="176" y="124" width="230" height="58" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc4" value="UC4: Tra cứu bản ghi&lt;br&gt;cách ly chất lượng" style="ellipse;whiteSpace=wrap;html=1;fontFamily=Times New Roman;fontSize=14;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;" vertex="1" parent="1">
+          <mxGeometry x="176" y="198" width="230" height="58" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc5" value="UC5: Điều phối lô Medallion&lt;br&gt;và gộp tệp Iceberg" style="ellipse;whiteSpace=wrap;html=1;fontFamily=Times New Roman;fontSize=14;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;" vertex="1" parent="1">
+          <mxGeometry x="176" y="272" width="230" height="58" as="geometry" />
+        </mxCell>
+
+        <!-- Cac Use Case cot phai -->
+        <mxCell id="uc2" value="UC2: Nhận cảnh báo&lt;br&gt;đột biến giá" style="ellipse;whiteSpace=wrap;html=1;fontFamily=Times New Roman;fontSize=14;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;" vertex="1" parent="1">
+          <mxGeometry x="480" y="68" width="212" height="58" as="geometry" />
+        </mxCell>
+
+        <mxCell id="uc6" value="UC6: Tiếp nhận luồng&lt;br&gt;giao dịch WS/REST" style="ellipse;whiteSpace=wrap;html=1;fontFamily=Times New Roman;fontSize=14;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;" vertex="1" parent="1">
+          <mxGeometry x="480" y="236" width="212" height="58" as="geometry" />
+        </mxCell>
+
+        <!-- Duong ket noi: Nha phan tich thi truong -> UC1, UC3 -->
+        <mxCell id="edge_a1_uc1" value="" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.3;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_analyst" target="uc1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge_a1_uc3" value="" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.3;entryX=0;entryY=0.38;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_analyst" target="uc3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Duong ket noi: Ky su du lieu -> UC3, UC4, UC5 -->
+        <mxCell id="edge_de_uc3" value="" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.3;entryX=0;entryY=0.65;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_de" target="uc3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge_de_uc4" value="" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.3;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_de" target="uc4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge_de_uc5" value="" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.3;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_de" target="uc5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Quan he <<extend>>: UC2 -> UC1 -->
+        <mxCell id="edge_uc2_extend_uc1" value="&amp;laquo;extend&amp;raquo;" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=12;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="uc2" target="uc1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Quan he <<include>>: UC5 -> UC6 -->
+        <mxCell id="edge_uc5_include_uc6" value="&amp;laquo;include&amp;raquo;" style="endArrow=open;endSize=10;dashed=1;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontSize=12;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="uc5" target="uc6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Duong ket noi: UC6 -- San giao dich Binance -->
+        <mxCell id="edge_uc6_binance" value="" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.3;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" edge="1" parent="1" source="uc6" target="actor_binance">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

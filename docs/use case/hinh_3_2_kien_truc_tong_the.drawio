@@ -1,0 +1,199 @@
+<mxfile host="app.diagrams.net" modified="2026-12-21T08:28:00.000Z" agent="draw.io" version="24.7.17" type="device">
+  <diagram id="arch-overview-3-2" name="Hinh 3.2 - Kien Truc Tong The">
+    <mxGraphModel dx="1100" dy="680" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="880" pageHeight="540" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- ==================== 1. PHAN HE THU THAP DU LIEU ==================== -->
+        <mxCell id="grp_1" value="1. Phân hệ thu thập dữ liệu" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;dashed=1;dashPattern=6 4;fillColor=#FAFAFA;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="16" width="548" height="88" as="geometry" />
+        </mxCell>
+
+        <mxCell id="b_binance" value="Nguồn giao dịch Binance&lt;br&gt;(WebSocket / REST)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="38" y="46" width="222" height="46" as="geometry" />
+        </mxCell>
+
+        <mxCell id="b_kafka" value="Apache Kafka (KRaft)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="46" width="250" height="46" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== 2. LUU TRU LAKEHOUSE ==================== -->
+        <mxCell id="grp_2" value="2. Lưu trữ Data Lakehouse" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;dashed=1;dashPattern=6 4;fillColor=#FAFAFA;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="592" y="16" width="268" height="232" as="geometry" />
+        </mxCell>
+
+        <mxCell id="b_catalog" value="Iceberg REST Catalog" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="614" y="52" width="224" height="46" as="geometry" />
+        </mxCell>
+
+        <mxCell id="b_iceberg" value="MinIO &amp;amp; Apache Iceberg&lt;br&gt;(Bronze - Silver - Gold)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="614" y="160" width="224" height="68" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== 3. PHAN HE XU LY (LAMBDA + MEDALLION) ==================== -->
+        <mxCell id="grp_3" value="3. Phân hệ xử lý (Lambda &amp;amp; Medallion)" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;dashed=1;dashPattern=6 4;fillColor=#FAFAFA;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="126" width="548" height="122" as="geometry" />
+        </mxCell>
+
+        <mxCell id="b_speed" value="Tầng tốc độ (Speed Layer)&lt;br&gt;Spark Structured Streaming" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="38" y="160" width="170" height="68" as="geometry" />
+        </mxCell>
+
+        <mxCell id="b_dagster" value="Bộ điều phối&lt;br&gt;Dagster" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="232" y="160" width="122" height="68" as="geometry" />
+        </mxCell>
+
+        <mxCell id="b_batch" value="Tầng xử lý lô (Batch Layer)&lt;br&gt;Spark Batch &amp;amp; DQ Gate" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="378" y="160" width="172" height="68" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== 4. PHAN HE PHUC VU VA DOI SOAT ==================== -->
+        <mxCell id="grp_4" value="4. Phân hệ phục vụ và đối soát" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;dashed=1;dashPattern=6 4;fillColor=#FAFAFA;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="274" width="548" height="148" as="geometry" />
+        </mxCell>
+
+        <mxCell id="b_redis" value="Redis Hot Cache" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="38" y="306" width="170" height="44" as="geometry" />
+        </mxCell>
+
+        <mxCell id="b_ch" value="ClickHouse OLAP" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="236" y="306" width="304" height="44" as="geometry" />
+        </mxCell>
+
+        <mxCell id="b_fastapi" value="FastAPI (Auto-Correcting Query Merger)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="96" y="366" width="400" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== MO RONG DAM MAY ==================== -->
+        <mxCell id="grp_cloud" value="Mở rộng Đám mây" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;dashed=1;dashPattern=6 4;fillColor=#FAFAFA;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="592" y="274" width="268" height="148" as="geometry" />
+        </mxCell>
+
+        <mxCell id="b_tidb" value="TiDB Cloud Serverless" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="614" y="306" width="224" height="44" as="geometry" />
+        </mxCell>
+
+        <mxCell id="b_tunnel" value="Cloudflare Tunnel" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="614" y="366" width="224" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== 5. PHAN HE TRINH DIEN VA GIAM SAT ==================== -->
+        <mxCell id="grp_5" value="5. Phân hệ trình diễn và giám sát" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;dashed=1;dashPattern=6 4;fillColor=#FAFAFA;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="446" width="840" height="78" as="geometry" />
+        </mxCell>
+
+        <mxCell id="b_streamlit" value="Streamlit Dashboard" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="56" y="474" width="320" height="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="b_vercel" value="Web Dashboard (Vercel)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontFamily=Times New Roman;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="480" y="474" width="328" height="38" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== CAC MUI TEN VUONG GOC THANG TAP (ZERO CROSSING) ==================== -->
+
+        <!-- Binance -> Kafka -->
+        <mxCell id="e_bin_kafka" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="b_binance" target="b_kafka">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Kafka -> Speed Layer -->
+        <mxCell id="e_kafka_speed" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;exitX=0.2;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="b_kafka" target="b_speed">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="350" y="114" />
+              <mxPoint x="123" y="114" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Kafka -> Batch Layer (x=464 thang tap) -->
+        <mxCell id="e_kafka_batch" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;exitX=0.656;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="b_kafka" target="b_batch">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Dagster -> Batch Layer (y=194 thang tap) -->
+        <mxCell id="e_dagster_batch" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="b_dagster" target="b_batch">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Catalog -> Iceberg (x=726 thang tap) -->
+        <mxCell id="e_cat_ice" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="b_catalog" target="b_iceberg">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Batch Layer <-> MinIO & Apache Iceberg (y=194 thang tap) -->
+        <mxCell id="e_batch_ice" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;startArrow=block;startFill=1;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="b_batch" target="b_iceberg">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Speed Layer -> Redis (x=123 thang tap) -->
+        <mxCell id="e_speed_redis" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="b_speed" target="b_redis">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Speed Layer -> ClickHouse (vuong goc tai y=260) -->
+        <mxCell id="e_speed_ch" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;exitX=0.8;exitY=1;entryX=0.2;entryY=0;" edge="1" parent="1" source="b_speed" target="b_ch">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="174" y="260" />
+              <mxPoint x="297" y="260" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Batch Layer -> ClickHouse (x=464 thang tap) -->
+        <mxCell id="e_batch_ch" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.75;entryY=0;" edge="1" parent="1" source="b_batch" target="b_ch">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Redis -> FastAPI (x=140 thang tap) -->
+        <mxCell id="e_redis_api" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;exitX=0.6;exitY=1;entryX=0.11;entryY=0;" edge="1" parent="1" source="b_redis" target="b_fastapi">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ClickHouse -> FastAPI (x=388 thang tap) -->
+        <mxCell id="e_ch_api" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.73;entryY=0;" edge="1" parent="1" source="b_ch" target="b_fastapi">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- FastAPI <-> TiDB Cloud -->
+        <mxCell id="e_api_tidb" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#000000;strokeWidth=1.2;startArrow=block;startFill=1;endArrow=block;endFill=1;exitX=1;exitY=0.25;entryX=0;entryY=0.5;" edge="1" parent="1" source="b_fastapi" target="b_tidb">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="580" y="376" />
+              <mxPoint x="580" y="328" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- FastAPI <-> Cloudflare Tunnel (y=386 thang tap) -->
+        <mxCell id="e_api_tunnel" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#000000;strokeWidth=1.2;startArrow=block;startFill=1;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="b_fastapi" target="b_tunnel">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- FastAPI -> Streamlit (x=216 thang tap) -->
+        <mxCell id="e_api_st" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;exitX=0.3;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="b_fastapi" target="b_streamlit">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- FastAPI -> Vercel -->
+        <mxCell id="e_api_vercel" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;exitX=0.75;exitY=1;entryX=0.25;entryY=0;" edge="1" parent="1" source="b_fastapi" target="b_vercel">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="396" y="434" />
+              <mxPoint x="562" y="434" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Cloudflare Tunnel -> Vercel (x=726 thang tap) -->
+        <mxCell id="e_tunnel_vercel" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.75;entryY=0;" edge="1" parent="1" source="b_tunnel" target="b_vercel">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

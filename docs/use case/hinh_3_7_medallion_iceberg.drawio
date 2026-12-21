@@ -1,0 +1,113 @@
+<mxfile host="app.diagrams.net" agent="draw.io">
+  <diagram id="medallion-3-7" name="Hinh 3.7 - Medallion Iceberg">
+    <mxGraphModel dx="1078" dy="713" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="960" pageHeight="680" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ph1" parent="1" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Times New Roman;fontSize=16;" value="&lt;b&gt;Pha 1: Luồng Iceberg Medallion và cách ly&lt;/b&gt;" vertex="1">
+          <mxGeometry height="640" width="400" x="20" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="ph2" parent="1" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontFamily=Times New Roman;fontSize=16;" value="&lt;b&gt;Pha 2: Chiếu ClickHouse, cổng công bố và bảo trì&lt;/b&gt;" vertex="1">
+          <mxGeometry height="640" width="420" x="500" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="a0" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=14;" value="Đọc nguồn dữ liệu (Kafka offset hoặc tệp tĩnh)&lt;br&gt;Sinh batch_run_id ổn định theo offset" vertex="1">
+          <mxGeometry height="60" width="360" x="40" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="a1" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=14;" value="&lt;b&gt;1. Tầng Bronze&lt;/b&gt;&lt;br&gt;Ghi nối bảng bronze.crypto_trades&lt;br&gt;→ thu bronze_snapshot_id" vertex="1">
+          <mxGeometry height="75" width="360" x="40" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="a2" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=14;" value="&lt;b&gt;2. Tầng Silver&lt;/b&gt;&lt;br&gt;Đọc theo bronze_snapshot_id, lọc DQ, khử trùng&lt;br&gt;Kiểm toán cân bằng, MERGE vào silver.cleaned_trades&lt;br&gt;→ thu silver_snapshot_id" vertex="1">
+          <mxGeometry height="100" width="360" x="40" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="a3" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=14;" value="&lt;b&gt;3. Công bố cách ly&lt;/b&gt;&lt;br&gt;Ghi bản ghi vi phạm vào dq_quarantine&lt;br&gt;(idempotent theo run_id)" vertex="1">
+          <mxGeometry height="75" width="360" x="40" y="375" as="geometry" />
+        </mxCell>
+        <mxCell id="a4" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=14;" value="&lt;b&gt;4. Tầng Gold&lt;/b&gt;&lt;br&gt;Đọc cửa sổ bị ảnh hưởng từ silver_snapshot_id&lt;br&gt;Tính nến OHLCV/VWAP, MERGE vào gold.market_aggregates&lt;br&gt;→ thu gold_snapshot_id" vertex="1">
+          <mxGeometry height="100" width="360" x="40" y="475" as="geometry" />
+        </mxCell>
+        <mxCell id="a5" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;dashed=1;strokeColor=#000000;strokeWidth=1.3;fontFamily=Times New Roman;fontSize=14;" value="&lt;b&gt;Nhánh dự phòng&lt;/b&gt; (BATCH_MEDALLION_ICEBERG=false)&lt;br&gt;Dùng SilverTradeStore JSONL cục bộ" vertex="1">
+          <mxGeometry height="50" width="360" x="40" y="595" as="geometry" />
+        </mxCell>
+        <mxCell id="b1" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=14;" value="&lt;b&gt;5. Chiếu Gold sang ClickHouse&lt;/b&gt;&lt;br&gt;Đọc từ gold_snapshot_id&lt;br&gt;→ ghi vào lakehouse.batch_agg" vertex="1">
+          <mxGeometry height="75" width="380" x="520" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="b2" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=14;" value="&lt;b&gt;6. Ghi kiểm toán đối soát&lt;/b&gt;&lt;br&gt;So sánh Batch - Speed&lt;br&gt;→ reconciliation_audit_metrics" vertex="1">
+          <mxGeometry height="75" width="380" x="520" y="165" as="geometry" />
+        </mxCell>
+        <mxCell id="b3" parent="1" style="rhombus;whiteSpace=wrap;html=1;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=14;" value="&lt;b&gt;Cổng công bố&lt;/b&gt;&lt;br&gt;đủ 8/8 điều kiện?" vertex="1">
+          <mxGeometry height="110" width="280" x="570" y="265" as="geometry" />
+        </mxCell>
+        <mxCell id="b4" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=14;" value="&lt;b&gt;Nâng mốc W đơn điệu&lt;/b&gt;&lt;br&gt;(system_watermark)&lt;br&gt;và commit offset Kafka" vertex="1">
+          <mxGeometry height="90" width="180" x="520" y="405" as="geometry" />
+        </mxCell>
+        <mxCell id="b5" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=14;" value="&lt;b&gt;Giữ nguyên mốc W&lt;/b&gt;&lt;br&gt;(commit offset nếu đã ghi bền, lỗi thì thử lại)" vertex="1">
+          <mxGeometry height="90" width="180" x="720" y="405" as="geometry" />
+        </mxCell>
+        <mxCell id="b6" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontSize=14;" value="&lt;b&gt;Ghi nhật ký thực thi&lt;/b&gt;&lt;br&gt;(medallion_run_manifest.jsonl)&lt;br&gt;COMMITTED / FAILED + 3 snapshot ID" vertex="1">
+          <mxGeometry height="75" width="380" x="520" y="525" as="geometry" />
+        </mxCell>
+        <mxCell id="b7" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;dashed=1;strokeColor=#000000;strokeWidth=1.3;fontFamily=Times New Roman;fontSize=14;" value="&lt;b&gt;Bảo trì định kỳ&lt;/b&gt; (Dagster mỗi 2 giờ)&lt;br&gt;Gộp tệp 128 MB, hủy snapshot, xóa tệp mồ côi" vertex="1">
+          <mxGeometry height="40" width="380" x="520" y="610" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="a0" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=block;endFill=1;" target="a1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="a1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=block;endFill=1;" target="a2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="a2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=block;endFill=1;" target="a3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="a3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=block;endFill=1;" target="a4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ex" edge="1" parent="1" source="a4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.8;endArrow=block;endFill=1;fontFamily=Times New Roman;fontSize=13;fontStyle=1;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="b1" value="gold_snapshot_id">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="460" y="525" />
+              <mxPoint x="460" y="102" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f1" edge="1" parent="1" source="b1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=block;endFill=1;" target="b2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f2" edge="1" parent="1" source="b2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=block;endFill=1;" target="b3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f3" edge="1" parent="1" source="b3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Times New Roman;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=0.5;entryY=0;" target="b4" value="Đạt đủ 8">
+          <mxGeometry relative="1" x="-0.2727" y="40" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="550" y="320" />
+              <mxPoint x="550" y="405" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f4" edge="1" parent="1" source="b3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=block;endFill=1;fontFamily=Times New Roman;fontSize=13;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0.5;entryY=0;" target="b5" value="Chưa đủ">
+          <mxGeometry relative="1" x="-0.2432" y="-40" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="880" y="320" />
+              <mxPoint x="880" y="405" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f5" edge="1" parent="1" source="b4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=block;endFill=1;" target="b6">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="610" y="525" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f6" edge="1" parent="1" source="b5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=block;endFill=1;" target="b6">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="810" y="525" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
