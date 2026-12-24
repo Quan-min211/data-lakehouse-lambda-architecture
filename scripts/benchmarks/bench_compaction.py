@@ -13,6 +13,7 @@ Muc tieu:
 Chi so do:
   - read_latency_ms       : thoi gian doc trung binh (ms) truoc/sau
   - file_count            : so luong file Parquet trong partition
+  - total_size_mb         : tong dung luong cac file Parquet cua bang (trong neu simulation)
   - speedup_ratio         : latency_before / latency_after
   - compaction_duration_s : thoi gian thuc thi compaction
 
@@ -25,7 +26,7 @@ Kich ban:
 Dau ra:
   results/logs/bench_compaction.csv
   Cot: run_id, mode, phase, symbol_filter, read_latency_ms, file_count,
-       compaction_duration_s, speedup_ratio, simulated, ts
+       compaction_duration_s, speedup_ratio, simulated, ts, total_size_mb
 
 Su dung:
   python scripts/benchmarks/bench_compaction.py
@@ -72,6 +73,7 @@ FIELDNAMES = [
     "speedup_ratio",
     "simulated",
     "ts",
+    "total_size_mb",
 ]
 
 # Simulation constants (based on typical Iceberg compaction outcomes)
@@ -138,18 +140,6 @@ def _read_latency_real(spark, table_full_name: str, symbol: str, runs: int) -> L
     return latencies
 
 
-def _file_count_real(spark, table_full_name: str) -> int:
-    """Count current data files in Iceberg table via metadata query."""
-    try:
-        result = spark.sql(
-            f"SELECT count(*) as cnt FROM {table_full_name}.files"
-        ).collect()
-        return int(result[0]["cnt"]) if result else 0
-    except Exception as exc:
-        logger.warning("Khong the dem file count tu Iceberg metadata: %s", exc)
-        return -1
-
-
 def run_real_benchmark(
     symbol: str,
     runs: int,
@@ -171,7 +161,7 @@ def run_real_benchmark(
     from src.batch_layer.iceberg_utils import BRONZE_FULL_NAME
 
     logger.info("Khoi dong Spark Session...")
-    spark, _manager = _try_import_spark()
+    spark, manager = _try_import_spark()
 
     all_rows: List[Dict[str, Any]] = []
     ts = _now_utc().isoformat()
@@ -180,7 +170,8 @@ def run_real_benchmark(
     logger.info("Phase BEFORE: Do latency truoc compaction (symbol=%s, runs=%d)", symbol, runs)
     _read_latency_real(spark, BRONZE_FULL_NAME, symbol, warmup)
     before_latencies = _read_latency_real(spark, BRONZE_FULL_NAME, symbol, runs)
-    file_count_before = _file_count_real(spark, BRONZE_FULL_NAME)
+    stats_before = manager.get_file_stats()
+    file_count_before = stats_before.get("file_count", -1)
 
     for i, lat in enumerate(before_latencies, start=1):
         all_rows.append({
@@ -194,6 +185,7 @@ def run_real_benchmark(
             "speedup_ratio": None,
             "simulated": False,
             "ts": ts,
+            "total_size_mb": stats_before.get("total_size_mb"),
         })
 
     avg_before = sum(before_latencies) / len(before_latencies) if before_latencies else 0.0
@@ -214,7 +206,8 @@ def run_real_benchmark(
     logger.info("Phase AFTER: Do latency sau compaction (symbol=%s, runs=%d)", symbol, runs)
     _read_latency_real(spark, BRONZE_FULL_NAME, symbol, warmup)
     after_latencies = _read_latency_real(spark, BRONZE_FULL_NAME, symbol, runs)
-    file_count_after = _file_count_real(spark, BRONZE_FULL_NAME)
+    stats_after = manager.get_file_stats()
+    file_count_after = stats_after.get("file_count", -1)
 
     avg_after = sum(after_latencies) / len(after_latencies) if after_latencies else 1.0
     speedup = avg_before / avg_after if avg_after > 0 else 0.0
@@ -231,6 +224,7 @@ def run_real_benchmark(
             "speedup_ratio": round(speedup, 3),
             "simulated": False,
             "ts": ts,
+            "total_size_mb": stats_after.get("total_size_mb"),
         })
 
     logger.info(

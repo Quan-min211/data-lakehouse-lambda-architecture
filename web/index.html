@@ -409,7 +409,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h3 class="text-[15px] font-bold text-slate-900">Báo cáo Thực nghiệm Hiệu năng & Độ chính xác</h3>
-                        <p class="text-[12.5px] text-slate-500">Số liệu đo kiểm thực tế trên tập dữ liệu 1,275,230 giao dịch tiền mã hóa.</p>
+                        <p class="text-[12.5px] text-slate-500">Số liệu tổng hợp tự động từ nhật ký đo đạc trong results/logs.</p>
                     </div>
                     <div class="flex flex-wrap gap-1.5" id="bench-subnav">
                         <button type="button" class="lh-subpill active" data-bm="hourly">Giám sát mỗi giờ</button>
@@ -505,31 +505,58 @@
 
                 <!-- Sub-view: Overview -->
                 <div id="bm-view-overview" class="bm-subview hidden space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-[12px] text-slate-500">
+                        <span>Số liệu thực nghiệm tổng hợp tự động từ nhật ký đo đạc và vận hành hệ thống.</span>
+                        <span id="bm-source-badge" class="lh-badge badge-blue">Đang tải dữ liệu...</span>
+                    </div>
                     <div class="lh-grid-box" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
                         <div class="lh-cell">
-                            <div class="lh-cell-label">Độ trễ truy vấn trung vị (P50)</div>
-                            <div class="lh-cell-value lh-num" style="color:var(--hybrid-blue);">62.84 ms</div>
-                            <div class="lh-cell-note">Chậm hơn truy vấn batch_agg 2.72 ms (trong nhiễu đo); chưa đo Trường hợp 3</div>
+                            <div class="lh-cell-label">Độ trễ truy vấn nhánh lai (P50)</div>
+                            <div id="bm-kpi-lat-val" class="lh-cell-value lh-num" style="color:var(--hybrid-blue);">--</div>
+                            <div id="bm-kpi-lat-note" class="lh-cell-note">Đang cập nhật từ nhật ký RQ1...</div>
                         </div>
                         <div class="lh-cell">
-                            <div class="lh-cell-label">MAPE khung nhìn tốc độ mô phỏng</div>
-                            <div class="lh-cell-value lh-num" style="color:var(--provisional-amber);">0.09 – 0.10%</div>
-                            <div class="lh-cell-note">Bằng tham số nhiễu; chưa đo sai số thật của Spark Streaming</div>
+                            <div class="lh-cell-label">Sai số VWAP (Spark thật – BTC)</div>
+                            <div id="bm-kpi-bm2-val" class="lh-cell-value lh-num" style="color:var(--provisional-amber);">--</div>
+                            <div id="bm-kpi-bm2-note" class="lh-cell-note">Đang cập nhật từ nhật ký RQ2...</div>
                         </div>
                         <div class="lh-cell">
                             <div class="lh-cell-label">Tăng tốc đọc sau gộp tệp</div>
-                            <div class="lh-cell-value lh-num" style="color:var(--up-green);">1.51×</div>
-                            <div class="lh-cell-note">Bộ đệm nóng; mục tiêu 2.0× chưa đạt · Giảm 91.5% số tệp (118 → 10)</div>
+                            <div id="bm-kpi-bm3-val" class="lh-cell-value lh-num" style="color:var(--up-green);">--</div>
+                            <div id="bm-kpi-bm3-note" class="lh-cell-note">Đang cập nhật từ nhật ký RQ3...</div>
                         </div>
                         <div class="lh-cell">
-                            <div class="lh-cell-label">Chốt chặn chất lượng dữ liệu</div>
-                            <div class="lh-cell-value lh-num" style="color:var(--up-green);">F1 = 1.000</div>
-                            <div class="lh-cell-note">Thông lượng 374,895 bản ghi/giây</div>
+                            <div class="lh-cell-label">Kiểm chứng luật lọc &amp; thông lượng</div>
+                            <div id="bm-kpi-dq-val" class="lh-cell-value lh-num" style="color:var(--up-green);">--</div>
+                            <div id="bm-kpi-dq-note" class="lh-cell-note">Đang cập nhật từ nhật ký BM4...</div>
                         </div>
                     </div>
 
                     <div class="lh-card p-4">
-                        <h4 class="text-[14px] font-bold text-slate-900 mb-1">Kiểm thử Sức chịu đựng Sự cố (4 kịch bản, tầng tốc độ mô phỏng)</h4>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                            <h4 class="text-[14px] font-bold text-slate-900">Vận hành Đường ống Medallion Iceberg Thực tế</h4>
+                            <span id="medallion-latest-badge" class="text-[11.5px] text-slate-500 lh-num">--</span>
+                        </div>
+                        <p id="medallion-ops-summary" class="text-[12px] text-slate-500 mb-3">Tự động đọc trực tiếp từ medallion_run_manifest.jsonl.</p>
+                        <div class="lh-table-wrap">
+                            <table class="lh-table lh-num">
+                                <thead>
+                                    <tr>
+                                        <th>Ngày (UTC)</th>
+                                        <th class="text-right">Lượt chạy (Đạt / Lỗi)</th>
+                                        <th class="text-right">Lần nâng W</th>
+                                        <th class="text-right">Bản ghi Bronze</th>
+                                        <th class="text-right">Nến ClickHouse</th>
+                                        <th class="text-right">Trung vị thời lượng</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="medallion-day-table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="lh-card p-4">
+                        <h4 class="text-[14px] font-bold text-slate-900 mb-1">Kiểm thử Sức chịu đựng Sự cố</h4>
                         <p class="text-[12px] text-slate-500 mb-3">Đánh giá khả năng tự phục hồi dữ liệu khi xảy ra mất gói tin, trễ mạng, lặp bản ghi và đột biến lưu lượng.</p>
                         <div class="lh-table-wrap">
                             <table class="lh-table">
@@ -539,7 +566,7 @@
                                         <th>Tình huống kiểm thử</th>
                                         <th>Ảnh hưởng tức thời</th>
                                         <th>Kết quả sau đối soát</th>
-                                        <th class="text-right">Thời gian hội tụ</th>
+                                        <th class="text-right">Thời gian xử lý</th>
                                         <th>Đánh giá</th>
                                     </tr>
                                 </thead>
@@ -604,27 +631,41 @@
                     <div class="lh-grid-box" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
                         <div class="lh-cell">
                             <div class="lh-cell-label">Số lượng tệp lưu trữ</div>
-                            <div class="lh-cell-value lh-num">118 → 10 tệp</div>
-                            <div class="lh-cell-note">Giảm 91.5% tệp phân mảnh</div>
+                            <div id="bm3-kpi-files-val" class="lh-cell-value lh-num">--</div>
+                            <div id="bm3-kpi-files-note" class="lh-cell-note">--</div>
                         </div>
                         <div class="lh-cell">
                             <div class="lh-cell-label">Kích thước tệp trung bình</div>
-                            <div class="lh-cell-value lh-num">0.97 → 10.60 MB</div>
-                            <div class="lh-cell-note">Tối ưu cho đọc tuần tự</div>
+                            <div id="bm3-kpi-size-val" class="lh-cell-value lh-num">--</div>
+                            <div id="bm3-kpi-size-note" class="lh-cell-note">Tối ưu cho đọc tuần tự</div>
                         </div>
                         <div class="lh-cell">
-                            <div class="lh-cell-label">Thời gian đọc trung vị</div>
-                            <div class="lh-cell-value lh-num" style="color:var(--up-green);">1,821.8 → 1,206.4 ms</div>
-                            <div class="lh-cell-note">Nhanh hơn 1.51 lần</div>
+                            <div class="lh-cell-label">Thời gian đọc trung vị (các lượt ấm)</div>
+                            <div id="bm3-kpi-med-val" class="lh-cell-value lh-num" style="color:var(--up-green);">--</div>
+                            <div id="bm3-kpi-med-note" class="lh-cell-note">--</div>
                         </div>
                         <div class="lh-cell">
-                            <div class="lh-cell-label">Độ dao động (Độ lệch chuẩn)</div>
-                            <div class="lh-cell-value lh-num" style="color:var(--up-green);">1,553.1 → 55.5 ms</div>
-                            <div class="lh-cell-note">Phần lớn do lần đọc lạnh đầu tiên; bỏ lần này: 244 → 57 ms</div>
+                            <div class="lh-cell-label">Độ lệch chuẩn (các lượt ấm)</div>
+                            <div id="bm3-kpi-std-val" class="lh-cell-value lh-num" style="color:var(--up-green);">--</div>
+                            <div id="bm3-kpi-std-note" class="lh-cell-note">--</div>
                         </div>
                     </div>
                     <div class="lh-card p-4">
-                        <div class="text-[14px] font-bold text-slate-900 mb-1">Thời gian Truy vấn qua 20 Lần Đo Trước và Sau khi Gộp Tệp (ms)</div>
+                        <div class="text-[14px] font-bold text-slate-900 mb-1">Gom tệp Iceberg: Bảng Bronze Trước và Sau <code>rewrite_data_files</code></div>
+                        <p class="text-[12.5px] text-slate-500 mb-3">Mỗi ô là một tệp Parquet, diện tích ô tỉ lệ với dung lượng trung bình mỗi tệp (không phải dung lượng riêng của từng tệp).</p>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                            <div>
+                                <div id="bm3-files-before-label" class="text-[12.5px] font-semibold text-slate-700 lh-num mb-2">--</div>
+                                <div id="bm3-files-before" class="lh-file-grid" role="img" aria-labelledby="bm3-files-before-label" style="color:var(--down-red);"></div>
+                            </div>
+                            <div>
+                                <div id="bm3-files-after-label" class="text-[12.5px] font-semibold text-slate-700 lh-num mb-2">--</div>
+                                <div id="bm3-files-after" class="lh-file-grid" role="img" aria-labelledby="bm3-files-after-label" style="color:var(--up-green);"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="lh-card p-4">
+                        <div class="text-[14px] font-bold text-slate-900 mb-1">Thời gian Truy vấn qua Các Lần Đo Trước và Sau khi Gộp Tệp (ms)</div>
                         <p id="bm3-insight" class="text-[12.5px] text-slate-500 mb-3"></p>
                         <div id="bm3-chart" class="w-full" style="height: 310px;"></div>
                     </div>

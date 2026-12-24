@@ -41,6 +41,20 @@ html, body {
     -webkit-font-smoothing: antialiased;
 }
 
+/* BM3: mỗi ô là một tệp Parquet */
+.lh-file-grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 3px;
+    max-width: 340px;
+}
+
+.lh-file-grid span {
+    background: currentColor;
+    border-radius: 2px;
+}
+
 /* Tabular numbers for financial prices & metrics */
 .lh-num {
     font-variant-numeric: tabular-nums;
