@@ -234,6 +234,8 @@ class CompactionJob:
                 "elapsed_s":          round(elapsed, 2),
                 "files_before":       stats_before.get("file_count"),
                 "files_after":        stats_after.get("file_count"),
+                "total_mb_before":    stats_before.get("total_size_mb"),
+                "total_mb_after":     stats_after.get("total_size_mb"),
                 "avg_size_mb_before": stats_before.get("avg_size_mb"),
                 "avg_size_mb_after":  stats_after.get("avg_size_mb"),
                 "completed_at":       datetime.now(timezone.utc).isoformat(),

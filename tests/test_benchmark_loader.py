@@ -5,7 +5,11 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from src.serving_layer.api_routes import app
-from src.serving_layer.benchmark_loader import _load_bm3_compaction, load_benchmarks_summary
+from src.serving_layer.benchmark_loader import (
+    _load_bm3_compaction,
+    _load_iceberg_maintenance,
+    load_benchmarks_summary,
+)
 
 
 def test_load_benchmarks_summary_reads_real_logs():
@@ -69,3 +73,37 @@ def test_bm1_bm2_text_follows_the_logs(tmp_path):
     assert "63 lượt (7 lượt/ô, 1 cặp BTCUSDT, 02/01/2027)" in summary["bm1_latency"]["insight"]
     assert summary["bm2_reprocess"]["sim_mape_range"] == "0.2500%–0.5000%"
     assert load_benchmarks_summary(tmp_path / "missing")["bm1_latency"] == {}
+
+
+def test_maintenance_log_round_trip_keeps_last_success_after_a_failure(tmp_path, monkeypatch):
+    from src.batch_layer import maintenance
+
+    log = tmp_path / "iceberg_maintenance.jsonl"
+    monkeypatch.setattr(maintenance, "MAINTENANCE_LOG_PATH", log)
+    assert _load_iceberg_maintenance(tmp_path) == {"latest_run": None, "latest_success": None}
+
+    class FakeJob:
+        fail = False
+
+        def __init__(self, spark):
+            pass
+
+        def run_bin_packing_compaction(self, **_):
+            if FakeJob.fail:
+                raise RuntimeError("s3://internal-host down")
+            return {"files_before": 9, "files_after": 2, "total_mb_before": 5.0, "total_mb_after": 4.5}
+
+        def __getattr__(self, _name):
+            return lambda **_: {}
+
+    monkeypatch.setattr(maintenance, "CompactionJob", FakeJob)
+    maintenance.run_table_maintenance(spark=object())
+    FakeJob.fail = True
+    maintenance.run_table_maintenance(spark=object())
+    with log.open("a", encoding="utf-8") as fh:
+        fh.write('{"half')
+
+    result = _load_iceberg_maintenance(tmp_path)
+    assert result["latest_run"]["status"] == "FAILED"
+    assert "reason" not in result["latest_run"]
+    assert (result["latest_success"]["files_before"], result["latest_success"]["files_after"]) == (9, 2)
