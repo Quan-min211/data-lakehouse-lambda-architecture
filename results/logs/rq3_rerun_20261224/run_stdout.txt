@@ -1,0 +1,769 @@
+2026-12-24 04:39:36 [INFO] [prepare_small_files] Preparing small files: run_id=small_files_20261224_043936 valid=299952 rejected=0 chunk_size=50000 repeat=1
+2026-12-24 04:39:36 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:39:36 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:39:36 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+:: loading settings :: url = jar:file:/opt/spark/jars/ivy-2.5.3.jar!/org/apache/ivy/core/settings/ivysettings.xml
+Ivy Default Cache set to: /root/.ivy2/cache
+The jars for the packages stored in: /root/.ivy2/jars
+org.apache.iceberg#iceberg-spark-runtime-3.5_2.12 added as a dependency
+org.apache.iceberg#iceberg-aws-bundle added as a dependency
+org.apache.hadoop#hadoop-aws added as a dependency
+com.amazonaws#aws-java-sdk-bundle added as a dependency
+:: resolving dependencies :: org.apache.spark#spark-submit-parent-5a423dad-7645-48e8-b01c-19463a8708c7;1.0
+	confs: [default]
+	found org.apache.iceberg#iceberg-spark-runtime-3.5_2.12;1.5.2 in central
+	found org.apache.iceberg#iceberg-aws-bundle;1.5.2 in central
+	found org.apache.hadoop#hadoop-aws;3.3.4 in central
+	found com.amazonaws#aws-java-sdk-bundle;1.12.262 in central
+	found org.wildfly.openssl#wildfly-openssl;1.0.7.Final in central
+:: resolution report :: resolve 162ms :: artifacts dl 5ms
+	:: modules in use:
+	com.amazonaws#aws-java-sdk-bundle;1.12.262 from central in [default]
+	org.apache.hadoop#hadoop-aws;3.3.4 from central in [default]
+	org.apache.iceberg#iceberg-aws-bundle;1.5.2 from central in [default]
+	org.apache.iceberg#iceberg-spark-runtime-3.5_2.12;1.5.2 from central in [default]
+	org.wildfly.openssl#wildfly-openssl;1.0.7.Final from central in [default]
+	---------------------------------------------------------------------
+	|                  |            modules            ||   artifacts   |
+	|       conf       | number| search|dwnlded|evicted|| number|dwnlded|
+	---------------------------------------------------------------------
+	|      default     |   5   |   0   |   0   |   0   ||   5   |   0   |
+	---------------------------------------------------------------------
+:: retrieving :: org.apache.spark#spark-submit-parent-5a423dad-7645-48e8-b01c-19463a8708c7
+	confs: [default]
+	0 artifacts copied, 5 already retrieved (0kB/5ms)
+26/12/24 04:39:38 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+2026-12-24 04:39:42 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:39:44 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:39:45 [INFO] [iceberg_utils] Bronze table chưa tồn tại — tự động tạo...
+2026-12-24 04:39:45 [INFO] [iceberg_utils] Đang tạo Bronze table: iceberg_catalog.bronze.crypto_trades
+2026-12-24 04:39:46 [INFO] [iceberg_utils] ✓ Namespace sẵn sàng: iceberg_catalog.bronze
+2026-12-24 04:39:47 [INFO] [iceberg_utils] ✓ Bronze table sẵn sàng: iceberg_catalog.bronze.crypto_trades
+2026-12-24 04:39:47 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_043936_r01_c0001
+26/12/24 04:39:48 WARN TaskSetManager: Stage 0 contains a task of very large size (1390 KiB). The maximum recommended task size is 1000 KiB.
+[Stage 0:>                                                          (0 + 2) / 2]                                                                                26/12/24 04:39:49 WARN TaskSetManager: Stage 3 contains a task of very large size (1390 KiB). The maximum recommended task size is 1000 KiB.
+[Stage 5:>                                                          (0 + 1) / 1]                                                                                2026-12-24 04:39:52 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 50,000 records | 5.3s | snapshot_id=6781454317026166952
+2026-12-24 04:39:52 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 50000 records | snapshot_id=6781454317026166952
+2026-12-24 04:39:53 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:39:53 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:39:53 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:39:53 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:39:53 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:39:54 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_043936_r01_c0002
+26/12/24 04:39:54 WARN TaskSetManager: Stage 7 contains a task of very large size (1378 KiB). The maximum recommended task size is 1000 KiB.
+26/12/24 04:41:04 WARN TaskSetManager: Stage 10 contains a task of very large size (1378 KiB). The maximum recommended task size is 1000 KiB.
+2026-12-24 04:41:05 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 50,000 records | 71.1s | snapshot_id=2508776494586967534
+2026-12-24 04:41:05 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 50000 records | snapshot_id=2508776494586967534
+2026-12-24 04:41:05 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:05 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:05 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:05 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:06 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:06 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_043936_r01_c0003
+26/12/24 04:41:06 WARN TaskSetManager: Stage 14 contains a task of very large size (1378 KiB). The maximum recommended task size is 1000 KiB.
+26/12/24 04:41:06 WARN TaskSetManager: Stage 17 contains a task of very large size (1378 KiB). The maximum recommended task size is 1000 KiB.
+2026-12-24 04:41:07 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 50,000 records | 1.1s | snapshot_id=7569707317840446651
+2026-12-24 04:41:07 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 50000 records | snapshot_id=7569707317840446651
+2026-12-24 04:41:07 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:07 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:07 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:07 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:08 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:08 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_043936_r01_c0004
+26/12/24 04:41:08 WARN TaskSetManager: Stage 21 contains a task of very large size (1383 KiB). The maximum recommended task size is 1000 KiB.
+26/12/24 04:41:08 WARN TaskSetManager: Stage 24 contains a task of very large size (1383 KiB). The maximum recommended task size is 1000 KiB.
+2026-12-24 04:41:09 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 50,000 records | 1.1s | snapshot_id=3353093367530898634
+2026-12-24 04:41:09 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 50000 records | snapshot_id=3353093367530898634
+2026-12-24 04:41:09 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:09 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:09 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:09 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:10 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:10 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_043936_r01_c0005
+26/12/24 04:41:10 WARN TaskSetManager: Stage 28 contains a task of very large size (1381 KiB). The maximum recommended task size is 1000 KiB.
+26/12/24 04:41:10 WARN TaskSetManager: Stage 31 contains a task of very large size (1381 KiB). The maximum recommended task size is 1000 KiB.
+2026-12-24 04:41:11 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 50,000 records | 1.0s | snapshot_id=8786532958755957077
+2026-12-24 04:41:11 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 50000 records | snapshot_id=8786532958755957077
+2026-12-24 04:41:11 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:11 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:11 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:11 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:11 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:11 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_043936_r01_c0006
+26/12/24 04:41:11 WARN TaskSetManager: Stage 35 contains a task of very large size (1382 KiB). The maximum recommended task size is 1000 KiB.
+26/12/24 04:41:12 WARN TaskSetManager: Stage 38 contains a task of very large size (1382 KiB). The maximum recommended task size is 1000 KiB.
+2026-12-24 04:41:12 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 49,952 records | 1.0s | snapshot_id=6194687728190082474
+2026-12-24 04:41:12 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 49952 records | snapshot_id=6194687728190082474
+
+========================================================================
+ICEBERG SMALL-FILE PREPARATION SUMMARY
+========================================================================
+chunks attempted : 6
+success          : 6
+skipped          : 0
+failed           : 0
+csv              : /app/results/logs/rq3_rerun_20261224/base_load.csv
+========================================================================
+
+2026-12-24 04:41:13 [INFO] [prepare_small_files] Preparing small files: run_id=small_files_20261224_044113 valid=832 rejected=25 chunk_size=25 repeat=2
+2026-12-24 04:41:14 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:14 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:14 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+:: loading settings :: url = jar:file:/opt/spark/jars/ivy-2.5.3.jar!/org/apache/ivy/core/settings/ivysettings.xml
+Ivy Default Cache set to: /root/.ivy2/cache
+The jars for the packages stored in: /root/.ivy2/jars
+org.apache.iceberg#iceberg-spark-runtime-3.5_2.12 added as a dependency
+org.apache.iceberg#iceberg-aws-bundle added as a dependency
+org.apache.hadoop#hadoop-aws added as a dependency
+com.amazonaws#aws-java-sdk-bundle added as a dependency
+:: resolving dependencies :: org.apache.spark#spark-submit-parent-1881486f-1e2c-401f-9699-90be09282bd5;1.0
+	confs: [default]
+	found org.apache.iceberg#iceberg-spark-runtime-3.5_2.12;1.5.2 in central
+	found org.apache.iceberg#iceberg-aws-bundle;1.5.2 in central
+	found org.apache.hadoop#hadoop-aws;3.3.4 in central
+	found com.amazonaws#aws-java-sdk-bundle;1.12.262 in central
+	found org.wildfly.openssl#wildfly-openssl;1.0.7.Final in central
+:: resolution report :: resolve 164ms :: artifacts dl 5ms
+	:: modules in use:
+	com.amazonaws#aws-java-sdk-bundle;1.12.262 from central in [default]
+	org.apache.hadoop#hadoop-aws;3.3.4 from central in [default]
+	org.apache.iceberg#iceberg-aws-bundle;1.5.2 from central in [default]
+	org.apache.iceberg#iceberg-spark-runtime-3.5_2.12;1.5.2 from central in [default]
+	org.wildfly.openssl#wildfly-openssl;1.0.7.Final from central in [default]
+	---------------------------------------------------------------------
+	|                  |            modules            ||   artifacts   |
+	|       conf       | number| search|dwnlded|evicted|| number|dwnlded|
+	---------------------------------------------------------------------
+	|      default     |   5   |   0   |   0   |   0   ||   5   |   0   |
+	---------------------------------------------------------------------
+:: retrieving :: org.apache.spark#spark-submit-parent-1881486f-1e2c-401f-9699-90be09282bd5
+	confs: [default]
+	0 artifacts copied, 5 already retrieved (0kB/6ms)
+26/12/24 04:41:16 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+2026-12-24 04:41:19 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:21 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:23 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0001
+[Stage 0:>                                                          (0 + 2) / 2]                                                                                [Stage 5:>                                                          (0 + 1) / 1]                                                                                2026-12-24 04:41:28 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 4.4s | snapshot_id=6454516667779624395
+2026-12-24 04:41:28 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=6454516667779624395
+2026-12-24 04:41:28 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:28 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:28 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:28 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:28 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:28 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0002
+2026-12-24 04:41:28 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.6s | snapshot_id=3303082257680115714
+2026-12-24 04:41:28 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=3303082257680115714
+2026-12-24 04:41:28 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:28 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:28 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:28 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:28 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:28 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0003
+2026-12-24 04:41:29 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=8093197763014394592
+2026-12-24 04:41:29 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=8093197763014394592
+2026-12-24 04:41:29 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:29 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:29 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:29 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:29 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:29 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0004
+2026-12-24 04:41:30 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=6564182809130264560
+2026-12-24 04:41:30 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=6564182809130264560
+2026-12-24 04:41:30 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:30 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:30 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:30 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:30 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:30 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0005
+2026-12-24 04:41:30 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=2070074499721041369
+2026-12-24 04:41:30 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=2070074499721041369
+2026-12-24 04:41:30 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:30 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:30 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:30 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:30 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:30 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0006
+2026-12-24 04:41:31 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=442952854637709035
+2026-12-24 04:41:31 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=442952854637709035
+2026-12-24 04:41:31 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:31 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:31 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:31 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:31 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:31 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0007
+2026-12-24 04:41:31 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=4741543304453580473
+2026-12-24 04:41:31 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=4741543304453580473
+2026-12-24 04:41:31 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:31 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:31 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:31 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:31 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:31 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0008
+2026-12-24 04:41:32 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=7448769588353036574
+2026-12-24 04:41:32 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=7448769588353036574
+2026-12-24 04:41:32 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:32 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:32 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:32 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:32 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:32 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0009
+2026-12-24 04:41:32 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=5233820863417021964
+2026-12-24 04:41:32 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=5233820863417021964
+2026-12-24 04:41:32 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:32 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:32 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:32 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:32 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:32 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0010
+2026-12-24 04:41:33 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=832471091115445566
+2026-12-24 04:41:33 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=832471091115445566
+2026-12-24 04:41:33 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:33 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:33 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:33 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:33 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:33 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0011
+2026-12-24 04:41:33 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.4s | snapshot_id=3658327478440922844
+2026-12-24 04:41:33 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=3658327478440922844
+2026-12-24 04:41:33 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:33 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:33 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:33 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:33 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:33 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0012
+2026-12-24 04:41:34 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=2353343105333398334
+2026-12-24 04:41:34 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=2353343105333398334
+2026-12-24 04:41:34 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:34 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:34 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:34 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:34 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:34 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0013
+2026-12-24 04:41:35 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 1.2s | snapshot_id=9185923237782677574
+2026-12-24 04:41:35 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=9185923237782677574
+2026-12-24 04:41:35 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:35 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:35 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:35 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:35 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:35 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0014
+2026-12-24 04:41:36 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=440532898746588217
+2026-12-24 04:41:36 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=440532898746588217
+2026-12-24 04:41:36 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:36 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:36 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:36 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:36 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:36 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0015
+2026-12-24 04:41:37 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.6s | snapshot_id=8128590116198040798
+2026-12-24 04:41:37 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=8128590116198040798
+2026-12-24 04:41:37 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:37 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:37 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:37 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:37 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:37 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0016
+2026-12-24 04:41:37 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.6s | snapshot_id=8597493742079020179
+2026-12-24 04:41:37 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=8597493742079020179
+2026-12-24 04:41:37 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:37 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:37 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:37 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:37 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:37 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0017
+2026-12-24 04:41:38 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=1703086739531676489
+2026-12-24 04:41:38 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=1703086739531676489
+2026-12-24 04:41:38 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:38 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:38 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:38 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:38 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:38 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0018
+2026-12-24 04:41:38 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=2315847220695692835
+2026-12-24 04:41:38 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=2315847220695692835
+2026-12-24 04:41:38 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:38 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:38 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:38 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:39 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:39 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0019
+2026-12-24 04:41:39 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=7393078473975843722
+2026-12-24 04:41:39 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=7393078473975843722
+2026-12-24 04:41:39 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:39 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:39 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:39 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:39 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:39 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0020
+2026-12-24 04:41:40 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=6255670725137544373
+2026-12-24 04:41:40 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=6255670725137544373
+2026-12-24 04:41:40 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:40 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:40 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:40 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:40 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:40 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0021
+2026-12-24 04:41:40 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=7415445318741438468
+2026-12-24 04:41:40 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=7415445318741438468
+2026-12-24 04:41:40 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:40 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:40 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:40 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:40 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:40 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0022
+2026-12-24 04:41:41 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=795129269379474445
+2026-12-24 04:41:41 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=795129269379474445
+2026-12-24 04:41:41 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:41 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:41 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:41 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:41 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:41 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0023
+2026-12-24 04:41:41 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=7078196023821893276
+2026-12-24 04:41:41 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=7078196023821893276
+2026-12-24 04:41:41 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:41 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:41 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:41 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:41 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:41 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0024
+2026-12-24 04:41:42 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.6s | snapshot_id=2671608408979468707
+2026-12-24 04:41:42 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=2671608408979468707
+2026-12-24 04:41:42 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:42 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:42 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:42 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:42 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:42 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0025
+2026-12-24 04:41:43 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=6774949920592556517
+2026-12-24 04:41:43 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=6774949920592556517
+2026-12-24 04:41:43 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:43 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:43 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:43 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:43 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:43 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0026
+2026-12-24 04:41:43 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=8293261195278834007
+2026-12-24 04:41:43 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=8293261195278834007
+2026-12-24 04:41:43 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:43 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:43 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:43 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:43 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:43 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0027
+2026-12-24 04:41:44 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=2873589255506970961
+2026-12-24 04:41:44 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=2873589255506970961
+2026-12-24 04:41:44 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:44 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:44 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:44 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:44 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:44 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0028
+2026-12-24 04:41:44 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=1668388925059774857
+2026-12-24 04:41:44 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=1668388925059774857
+2026-12-24 04:41:44 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:44 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:44 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:44 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:44 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:44 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0029
+2026-12-24 04:41:45 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=5957678361430895398
+2026-12-24 04:41:45 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=5957678361430895398
+2026-12-24 04:41:45 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:45 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:45 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:45 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:45 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:45 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0030
+2026-12-24 04:41:45 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=7110917639394871277
+2026-12-24 04:41:45 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=7110917639394871277
+2026-12-24 04:41:45 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:45 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:45 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:45 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:46 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:46 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0031
+2026-12-24 04:41:46 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=8201682614958896512
+2026-12-24 04:41:46 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=8201682614958896512
+2026-12-24 04:41:46 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:46 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:46 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:46 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:46 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:46 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0032
+2026-12-24 04:41:47 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=3135405041266881280
+2026-12-24 04:41:47 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=3135405041266881280
+2026-12-24 04:41:47 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:47 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:47 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:47 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:47 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:47 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0033
+2026-12-24 04:41:47 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.6s | snapshot_id=4133384423769569152
+2026-12-24 04:41:47 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=4133384423769569152
+2026-12-24 04:41:47 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:47 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:47 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:47 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:47 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:47 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r01_c0034
+2026-12-24 04:41:48 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 7 records | 0.6s | snapshot_id=7452892373818709973
+2026-12-24 04:41:48 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 7 records | snapshot_id=7452892373818709973
+2026-12-24 04:41:48 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:48 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:48 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:48 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:48 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:48 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0035
+2026-12-24 04:41:49 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.6s | snapshot_id=4211191575174999391
+2026-12-24 04:41:49 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=4211191575174999391
+2026-12-24 04:41:49 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:49 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:49 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:49 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:49 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:49 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0036
+2026-12-24 04:41:49 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=3630002456129623464
+2026-12-24 04:41:49 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=3630002456129623464
+2026-12-24 04:41:49 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:49 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:49 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:49 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:49 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:49 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0037
+2026-12-24 04:41:50 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=777244480670708187
+2026-12-24 04:41:50 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=777244480670708187
+2026-12-24 04:41:50 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:50 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:50 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:50 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:50 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:50 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0038
+2026-12-24 04:41:51 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=2847727828637960480
+2026-12-24 04:41:51 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=2847727828637960480
+2026-12-24 04:41:51 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:51 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:51 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:51 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:51 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:51 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0039
+2026-12-24 04:41:51 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=4886685932572254287
+2026-12-24 04:41:51 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=4886685932572254287
+2026-12-24 04:41:51 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:51 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:51 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:51 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:51 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:51 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0040
+2026-12-24 04:41:52 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=4950943798305824980
+2026-12-24 04:41:52 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=4950943798305824980
+2026-12-24 04:41:52 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:52 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:52 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:52 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:52 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:52 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0041
+2026-12-24 04:41:52 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=4511546778921887074
+2026-12-24 04:41:52 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=4511546778921887074
+2026-12-24 04:41:52 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:52 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:52 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:52 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:52 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:52 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0042
+2026-12-24 04:41:53 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=8871102218537976060
+2026-12-24 04:41:53 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=8871102218537976060
+2026-12-24 04:41:53 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:53 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:53 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:53 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:53 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:53 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0043
+2026-12-24 04:41:54 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=5321340914650408583
+2026-12-24 04:41:54 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=5321340914650408583
+2026-12-24 04:41:54 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:54 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:54 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:54 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:54 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:54 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0044
+2026-12-24 04:41:54 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=5088460617305497140
+2026-12-24 04:41:54 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=5088460617305497140
+2026-12-24 04:41:54 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:54 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:54 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:54 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:54 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:54 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0045
+2026-12-24 04:41:55 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=5964219249775413761
+2026-12-24 04:41:55 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=5964219249775413761
+2026-12-24 04:41:55 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:55 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:55 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:55 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:55 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:55 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0046
+2026-12-24 04:41:55 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.4s | snapshot_id=9095219661429612109
+2026-12-24 04:41:55 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=9095219661429612109
+2026-12-24 04:41:55 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:55 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:55 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:55 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:55 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:55 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0047
+2026-12-24 04:41:56 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=1295740737107147063
+2026-12-24 04:41:56 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=1295740737107147063
+2026-12-24 04:41:56 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:56 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:56 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:56 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:56 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:56 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0048
+2026-12-24 04:41:56 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=4327237394995249135
+2026-12-24 04:41:56 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=4327237394995249135
+2026-12-24 04:41:56 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:56 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:56 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:56 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:56 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:56 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0049
+2026-12-24 04:41:57 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.6s | snapshot_id=6760402607727888110
+2026-12-24 04:41:57 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=6760402607727888110
+2026-12-24 04:41:57 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:57 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:57 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:57 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:57 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:57 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0050
+2026-12-24 04:41:58 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=1114433167163091343
+2026-12-24 04:41:58 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=1114433167163091343
+2026-12-24 04:41:58 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:58 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:58 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:58 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:58 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:58 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0051
+2026-12-24 04:41:58 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.4s | snapshot_id=172698883187556777
+2026-12-24 04:41:58 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=172698883187556777
+2026-12-24 04:41:58 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:58 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:58 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:58 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:58 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:58 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0052
+2026-12-24 04:41:59 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=4528011694668281766
+2026-12-24 04:41:59 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=4528011694668281766
+2026-12-24 04:41:59 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:59 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:59 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:59 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:59 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:59 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0053
+2026-12-24 04:41:59 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=5815247892136604505
+2026-12-24 04:41:59 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=5815247892136604505
+2026-12-24 04:41:59 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:41:59 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:41:59 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:41:59 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:41:59 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:41:59 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0054
+2026-12-24 04:42:00 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=7783112243410901906
+2026-12-24 04:42:00 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=7783112243410901906
+2026-12-24 04:42:00 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:42:00 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:42:00 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:42:00 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:42:00 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:42:00 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0055
+2026-12-24 04:42:00 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.4s | snapshot_id=6907302836173416334
+2026-12-24 04:42:00 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=6907302836173416334
+2026-12-24 04:42:00 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:42:00 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:42:00 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:42:00 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:42:00 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:42:00 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0056
+2026-12-24 04:42:01 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.4s | snapshot_id=4874810220426880380
+2026-12-24 04:42:01 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=4874810220426880380
+2026-12-24 04:42:01 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:42:01 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:42:01 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:42:01 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:42:01 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:42:01 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0057
+2026-12-24 04:42:01 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.4s | snapshot_id=38646846051666243
+2026-12-24 04:42:01 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=38646846051666243
+2026-12-24 04:42:01 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:42:01 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:42:01 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:42:01 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:42:01 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:42:01 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0058
+2026-12-24 04:42:02 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.4s | snapshot_id=6532256916726749797
+2026-12-24 04:42:02 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=6532256916726749797
+2026-12-24 04:42:02 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:42:02 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:42:02 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:42:02 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:42:02 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:42:02 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0059
+2026-12-24 04:42:02 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.4s | snapshot_id=8928732383667670285
+2026-12-24 04:42:02 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=8928732383667670285
+2026-12-24 04:42:02 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:42:02 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:42:02 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:42:02 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:42:02 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:42:02 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0060
+2026-12-24 04:42:03 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=4225351885428379654
+2026-12-24 04:42:03 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=4225351885428379654
+2026-12-24 04:42:03 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:42:03 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:42:03 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:42:03 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:42:03 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:42:03 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0061
+2026-12-24 04:42:04 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=7063303560298025919
+2026-12-24 04:42:04 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=7063303560298025919
+2026-12-24 04:42:04 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:42:04 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:42:04 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:42:04 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:42:04 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:42:04 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0062
+2026-12-24 04:42:04 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=237513421582788811
+2026-12-24 04:42:04 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=237513421582788811
+2026-12-24 04:42:04 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:42:04 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:42:04 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:42:04 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:42:04 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:42:04 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0063
+2026-12-24 04:42:05 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.4s | snapshot_id=2233654193394030548
+2026-12-24 04:42:05 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=2233654193394030548
+2026-12-24 04:42:05 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:42:05 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:42:05 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:42:05 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:42:05 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:42:05 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0064
+2026-12-24 04:42:06 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 1.6s | snapshot_id=1719374546795165420
+2026-12-24 04:42:06 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=1719374546795165420
+2026-12-24 04:42:06 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:42:06 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:42:06 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:42:06 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:42:06 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:42:06 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0065
+2026-12-24 04:42:07 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=5048981615257700767
+2026-12-24 04:42:07 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=5048981615257700767
+2026-12-24 04:42:07 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:42:07 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:42:07 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:42:07 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:42:07 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:42:07 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0066
+2026-12-24 04:42:07 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=5200136543421942421
+2026-12-24 04:42:07 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=5200136543421942421
+2026-12-24 04:42:07 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:42:07 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:42:07 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:42:07 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:42:07 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:42:07 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0067
+2026-12-24 04:42:08 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 25 records | 0.5s | snapshot_id=81747628965815610
+2026-12-24 04:42:08 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 25 records | snapshot_id=81747628965815610
+2026-12-24 04:42:08 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BatchPipeline
+2026-12-24 04:42:08 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:42:08 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+2026-12-24 04:42:08 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:42:08 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:42:08 [INFO] [iceberg_utils] Bắt đầu ghi vào Bronze — batch_run_id: small_files_20261224_044113_r02_c0068
+2026-12-24 04:42:09 [INFO] [iceberg_utils] ✓ Ghi Bronze thành công: 7 records | 0.5s | snapshot_id=6403520727714048299
+2026-12-24 04:42:09 [INFO] [spark_batch_jobs] Iceberg Bronze write thanh cong: 7 records | snapshot_id=6403520727714048299
+
+========================================================================
+ICEBERG SMALL-FILE PREPARATION SUMMARY
+========================================================================
+chunks attempted : 68
+success          : 68
+skipped          : 0
+failed           : 0
+csv              : /app/results/logs/rq3_rerun_20261224/small_file_preparation.csv
+========================================================================
+
+2026-12-24 04:42:09 [INFO] [bench_compaction] Thu khoi dong Spark Session de chay Real Benchmark...
+2026-12-24 04:42:09 [INFO] [bench_compaction] Khoi dong Spark Session...
+2026-12-24 04:42:09 [INFO] [iceberg_utils] Khởi tạo SparkSession: LambdaLakehouse-BenchCompaction
+2026-12-24 04:42:09 [INFO] [iceberg_utils]   Iceberg REST  : http://iceberg-rest:8181
+2026-12-24 04:42:09 [INFO] [iceberg_utils]   MinIO endpoint: http://minio:9000
+:: loading settings :: url = jar:file:/opt/spark/jars/ivy-2.5.3.jar!/org/apache/ivy/core/settings/ivysettings.xml
+Ivy Default Cache set to: /root/.ivy2/cache
+The jars for the packages stored in: /root/.ivy2/jars
+org.apache.iceberg#iceberg-spark-runtime-3.5_2.12 added as a dependency
+org.apache.iceberg#iceberg-aws-bundle added as a dependency
+org.apache.hadoop#hadoop-aws added as a dependency
+com.amazonaws#aws-java-sdk-bundle added as a dependency
+:: resolving dependencies :: org.apache.spark#spark-submit-parent-25d76fcc-532a-4afe-8a62-301839115f99;1.0
+	confs: [default]
+	found org.apache.iceberg#iceberg-spark-runtime-3.5_2.12;1.5.2 in central
+	found org.apache.iceberg#iceberg-aws-bundle;1.5.2 in central
+	found org.apache.hadoop#hadoop-aws;3.3.4 in central
+	found com.amazonaws#aws-java-sdk-bundle;1.12.262 in central
+	found org.wildfly.openssl#wildfly-openssl;1.0.7.Final in central
+:: resolution report :: resolve 176ms :: artifacts dl 5ms
+	:: modules in use:
+	com.amazonaws#aws-java-sdk-bundle;1.12.262 from central in [default]
+	org.apache.hadoop#hadoop-aws;3.3.4 from central in [default]
+	org.apache.iceberg#iceberg-aws-bundle;1.5.2 from central in [default]
+	org.apache.iceberg#iceberg-spark-runtime-3.5_2.12;1.5.2 from central in [default]
+	org.wildfly.openssl#wildfly-openssl;1.0.7.Final from central in [default]
+	---------------------------------------------------------------------
+	|                  |            modules            ||   artifacts   |
+	|       conf       | number| search|dwnlded|evicted|| number|dwnlded|
+	---------------------------------------------------------------------
+	|      default     |   5   |   0   |   0   |   0   ||   5   |   0   |
+	---------------------------------------------------------------------
+:: retrieving :: org.apache.spark#spark-submit-parent-25d76fcc-532a-4afe-8a62-301839115f99
+	confs: [default]
+	0 artifacts copied, 5 already retrieved (0kB/4ms)
+26/12/24 04:42:11 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+2026-12-24 04:42:15 [INFO] [iceberg_utils] SparkSession khoi tao thanh cong
+2026-12-24 04:42:15 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:42:15 [INFO] [bench_compaction] Phase BEFORE: Do latency truoc compaction (symbol=BTCUSDT, runs=20)
+[Stage 0:>                                                         (0 + 2) / 19][Stage 0:===>                                                      (1 + 2) / 19][Stage 0:============>                                             (4 + 2) / 19][Stage 0:=====================>                                    (7 + 2) / 19][Stage 0:====================================>                    (12 + 2) / 19][Stage 0:================================================>        (16 + 2) / 19]                                                                                [Stage 3:==========================================>              (14 + 2) / 19][Stage 3:======================================================>  (18 + 1) / 19]                                                                                [Stage 6:================================================>        (16 + 2) / 19]                                                                                [Stage 9:====================================>                    (12 + 2) / 19][Stage 9:===================================================>     (17 + 2) / 19]                                                                                [Stage 12:=====================================================>  (18 + 1) / 19]                                                                                [Stage 18:=========================================>              (14 + 2) / 19]                                                                                [Stage 21:===============================================>        (16 + 2) / 19]                                                                                [Stage 24:===============================================>        (16 + 2) / 19]                                                                                [Stage 27:==================================================>     (17 + 2) / 19]                                                                                [Stage 30:==================================================>     (17 + 2) / 19]                                                                                [Stage 33:==================================================>     (17 + 2) / 19]                                                                                [Stage 36:=========================================>              (14 + 2) / 19][Stage 36:=====================================================>  (18 + 1) / 19]                                                                                2026-12-24 04:42:48 [INFO] [iceberg_utils] File stats: {'file_count': 76, 'total_size_mb': 6.43, 'avg_size_mb': 0.08, 'min_size_mb': 0.0, 'max_size_mb': 1.04}
+2026-12-24 04:42:48 [INFO] [bench_compaction]   BEFORE: avg_latency=1039.5ms, file_count=76
+2026-12-24 04:42:48 [INFO] [bench_compaction] Bat dau Iceberg Bin-Packing Compaction...
+2026-12-24 04:42:48 [INFO] [iceberg_utils] IcebergTableManager khởi tạo — Catalog: iceberg_catalog
+2026-12-24 04:42:48 [INFO] [compaction] CompactionJob khoi tao -- target table: iceberg_catalog.bronze.crypto_trades
+2026-12-24 04:42:48 [INFO] [compaction] Bắt đầu Bin-Packing Compaction: target=128MB, strategy=binpack, min_size=64MB
+2026-12-24 04:42:48 [INFO] [iceberg_utils] File stats: {'file_count': 76, 'total_size_mb': 6.43, 'avg_size_mb': 0.08, 'min_size_mb': 0.0, 'max_size_mb': 1.04}
+2026-12-24 04:42:48 [INFO] [compaction] [BEFORE] File stats: {'file_count': 76, 'total_size_mb': 6.43, 'avg_size_mb': 0.08, 'min_size_mb': 0.0, 'max_size_mb': 1.04}
+2026-12-24 04:42:51 [INFO] [iceberg_utils] File stats: {'file_count': 9, 'total_size_mb': 6.14, 'avg_size_mb': 0.68, 'min_size_mb': 0.05, 'max_size_mb': 1.04}
+2026-12-24 04:42:51 [INFO] [compaction] [AFTER] File stats: {'file_count': 9, 'total_size_mb': 6.14, 'avg_size_mb': 0.68, 'min_size_mb': 0.05, 'max_size_mb': 1.04}
+2026-12-24 04:42:51 [INFO] [compaction] ✓ Bin-Packing hoàn tất: rewritten=68 files → 1 files | files: 76 → 9 | avg_size: 0.08MB → 0.68MB | 2.8s
+2026-12-24 04:42:51 [INFO] [bench_compaction] Compaction hoan tat trong 3.1s: {'strategy': 'binpack', 'rewritten_files': 68, 'added_files': 1, 'elapsed_s': 2.78, 'files_before': 76, 'files_after': 9, 'avg_size_mb_before': 0.08, 'avg_size_mb_after': 0.68, 'completed_at': '2026-12-24T04:42:51.378431+00:00'}
+2026-12-24 04:42:51 [INFO] [bench_compaction] Phase AFTER: Do latency sau compaction (symbol=BTCUSDT, runs=20)
+2026-12-24 04:43:02 [INFO] [iceberg_utils] File stats: {'file_count': 9, 'total_size_mb': 6.14, 'avg_size_mb': 0.68, 'min_size_mb': 0.05, 'max_size_mb': 1.04}
+2026-12-24 04:43:02 [INFO] [bench_compaction]   AFTER:  avg_latency=464.7ms, file_count=9, speedup=2.24x
+2026-12-24 04:43:02 [INFO] [bench_compaction] Da ghi 40 dong vao /app/results/logs/rq3_rerun_20261224/bench_compaction.csv
+
+=================================================================
+          BENCHMARK 3 -- ICEBERG COMPACTION EFFICIENCY           
+                          [ REAL MODE ]                          
+=================================================================
+  Metric                                    Before        After
+-----------------------------------------------------------------
+  Avg Read Latency (ms)                    1039.5        464.7
+  Parquet File Count                            76            9
+-----------------------------------------------------------------
+  Speedup Ratio                             2.24x
+  Compaction Duration (s)                      3.1
+=================================================================
+

@@ -70,6 +70,7 @@ const STATE = {
     activeBenchSubtab: "hourly",
     monitorHours: 48,
     monitorRuns: [],
+    benchmarks: null,
     isRunningMonitor: false,
     isLive: false,
     isWaking: false,
@@ -558,13 +559,14 @@ async function refreshDashboardData() {
             }
 
             const qs = `symbol=${encodeURIComponent(STATE.symbol)}&start_time=${encodeURIComponent(startIso)}&end_time=${encodeURIComponent(endIso)}`;
-            const [rawMarket, recon, dq, speed, alerts, monitorHist] = await Promise.all([
+            const [rawMarket, recon, dq, speed, alerts, monitorHist, liveBench] = await Promise.all([
                 fetchJsonWithTimeout(`${base}/api/market?${qs}`, 10000),
                 fetchJsonWithTimeout(`${base}/api/reconciliation?${qs}`, 10000).catch(() => []),
                 fetchJsonWithTimeout(`${base}/api/dq/quarantine?limit=200`, 6000).catch(() => ({ records: [] })),
                 fetchJsonWithTimeout(`${base}/api/speed/latest?symbol=${encodeURIComponent(STATE.symbol)}`, 6000).catch(() => null),
                 fetchJsonWithTimeout(`${base}/api/system/alerts?limit=30`, 6000).catch(() => ({ alerts: [] })),
-                fetchJsonWithTimeout(`${base}/api/monitor/history?hours=${STATE.monitorHours}&auto=true`, 12000).catch(() => ({ runs: [] }))
+                fetchJsonWithTimeout(`${base}/api/monitor/history?hours=${STATE.monitorHours}&auto=true`, 12000).catch(() => ({ runs: [] })),
+                fetchJsonWithTimeout(`${base}/api/benchmarks/summary`, 6000).catch(() => null)
             ]);
 
             const market = normalizeMarketPayload(rawMarket) || { symbol: STATE.symbol, metadata: {}, data: [] };
@@ -587,6 +589,16 @@ async function refreshDashboardData() {
                 STATE.alerts = Array.isArray(alerts?.alerts) ? alerts.alerts : (Array.isArray(alerts) ? alerts : []);
                 if (Array.isArray(monitorHist?.runs)) {
                     STATE.monitorRuns = monitorHist.runs;
+                }
+                if (liveBench && Array.isArray(liveBench?.bm1_latency?.scenarios) && liveBench.bm1_latency.scenarios.length > 0) {
+                    STATE.benchmarks = liveBench;
+                } else if (liveBench?.medallion_ops?.total_runs > 0 && window.OFFICIAL_BENCHMARKS) {
+                    STATE.benchmarks = {
+                        ...window.OFFICIAL_BENCHMARKS,
+                        source: liveBench.source || "live_logs",
+                        generated_at: liveBench.generated_at || window.OFFICIAL_BENCHMARKS.generated_at,
+                        medallion_ops: liveBench.medallion_ops,
+                    };
                 }
                 renderAll();
                 return;
@@ -1217,12 +1229,114 @@ function renderReconciliationTab() {
 /* ==================== TAB 2: BENCHMARK ==================== */
 
 function renderBenchmarkTab() {
-    const bm = window.OFFICIAL_BENCHMARKS;
+    const bm = STATE.benchmarks || window.OFFICIAL_BENCHMARKS;
     if (!bm) return;
+
+    const setText = (id, text) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+    };
+
+    // Source indicator badge (live API from results/logs vs auto-exported static snapshot)
+    const srcBadge = document.getElementById("bm-source-badge");
+    if (srcBadge) {
+        const isLiveLogs = STATE.benchmarks && STATE.benchmarks.source === "live_logs";
+        srcBadge.textContent = isLiveLogs
+            ? `Cập nhật tự động từ API (${fmtDateTimeUTC(bm.generated_at)})`
+            : `Bản chụp đồng bộ từ results/logs (${bm.generated_at ? fmtDateTimeUTC(bm.generated_at) : "tĩnh"})`;
+        srcBadge.className = `lh-badge ${isLiveLogs ? "badge-green" : "badge-blue"}`;
+    }
+
+    // Dynamic Overview KPI Cards (zero hard-coded HTML numbers!)
+    const b1 = bm.bm1_latency || {};
+    if (b1.case3_p50_ms != null) {
+        setText("bm-kpi-lat-val", `${Number(b1.case3_p50_ms).toFixed(2)} ms`);
+        setText(
+            "bm-kpi-lat-note",
+            `Trường hợp 3 (${Number(b1.case3_ratio || 0).toFixed(2)}× đọc 1 bảng, P95 ${Number(b1.case3_p95_ms || 0).toFixed(1)} ms) · Một phía: ${b1.single_side_delta_range || "--"}`
+        );
+    }
+
+    const b2 = bm.bm2_reprocess || {};
+    if (b2.real_btc_mape_pct != null) {
+        setText("bm-kpi-bm2-val", `${Number(b2.real_btc_mape_pct).toFixed(4)}%`);
+        setText(
+            "bm-kpi-bm2-note",
+            `Spark thật 40p (${b2.real_btc_candles || 0} cửa sổ, MAE ${Number(b2.real_btc_mae || 0).toFixed(2)} USDT) · Mô phỏng: 0.09–0.10%`
+        );
+    }
+
+    const b3 = bm.bm3_compaction || {};
+    if (b3.warm_speedup != null) {
+        setText("bm-kpi-bm3-val", `${Number(b3.warm_speedup).toFixed(2)}×`);
+        setText(
+            "bm-kpi-bm3-note",
+            `${b3.series_before.length - 1} lượt đọc ấm · Giảm ${Number(b3.file_reduction_pct || 0).toFixed(1)}% số tệp (${b3.files_before} → ${b3.files_after}) trong ${Number(b3.compaction_duration_s || 0).toFixed(2)}s`
+        );
+        // BM3 detail KPI cards
+        setText("bm3-kpi-files-val", `${b3.files_before} → ${b3.files_after} tệp`);
+        setText("bm3-kpi-files-note", `Giảm ${Number(b3.file_reduction_pct || 0).toFixed(1)}% tệp phân mảnh (hòa vốn ~${b3.breakeven_reads || 0} lượt đọc)`);
+        const hasSizes = b3.avg_mb_before != null && b3.avg_mb_after != null;
+        setText("bm3-kpi-size-val", hasSizes ? `${b3.avg_mb_before.toFixed(2)} → ${b3.avg_mb_after.toFixed(2)} MB` : "Chưa đo");
+        // Mỗi ô = 1 tệp; cạnh ô theo căn bậc hai để diện tích tỉ lệ với MB trung bình (chưa đo MB thì ô bằng nhau)
+        const pxPerSqrtMb = 48 / Math.sqrt(Math.max(b3.avg_mb_before, b3.avg_mb_after));
+        ["before", "after"].forEach((phase) => {
+            const count = b3[`files_${phase}`];
+            const avgMb = b3[`avg_mb_${phase}`];
+            const side = hasSizes ? (Math.sqrt(avgMb) * pxPerSqrtMb).toFixed(1) : 18;
+            setText(
+                `bm3-files-${phase}-label`,
+                `${phase === "before" ? "Trước" : "Sau"}: ${count} tệp${hasSizes ? ` × ~${avgMb.toFixed(2)} MB = ${b3[`total_mb_${phase}`].toFixed(2)} MB` : ""}`
+            );
+            const grid = document.getElementById(`bm3-files-${phase}`);
+            if (grid) grid.innerHTML = `<span style="width:${side}px;height:${side}px"></span>`.repeat(count);
+        });
+        setText("bm3-kpi-med-val", `${fmtNum(b3.warm_median_before_ms, 1)} → ${fmtNum(b3.warm_median_after_ms, 1)} ms`);
+        setText("bm3-kpi-med-note", `Nhanh hơn ${Number(b3.warm_speedup).toFixed(2)} lần (trung bình ${b3.series_before.length} lượt: ${Number(b3.mean_speedup || 0).toFixed(2)}×)`);
+        setText("bm3-kpi-std-val", `${fmtNum(b3.warm_stddev_before_ms, 1)} → ${fmtNum(b3.warm_stddev_after_ms, 1)} ms`);
+        setText(
+            "bm3-kpi-std-note",
+            `Giảm ${Number(b3.warm_stddev_ratio || 0).toFixed(1)}× độ dao động (gồm lượt lạnh đầu: ${fmtNum(b3.stddev_before_ms, 1)} → ${fmtNum(b3.stddev_after_ms, 1)} ms, ${Number(b3.stddev_ratio || 0).toFixed(1)}×)`
+        );
+    }
+
+    const b4 = bm.bm4_dq_gate || {};
+    if (b4.median_throughput_rps != null) {
+        setText("bm-kpi-dq-val", `${fmtNum(b4.median_throughput_rps, 0)} rec/s`);
+        setText(
+            "bm-kpi-dq-note",
+            `7 luật tất định đạt đặc tả (FP=${b4.fp ?? 0}, FN=${b4.fn ?? 0} trên ${fmtNum(b4.total_records, 0)} bản ghi, TV ${Number(b4.median_duration_ms || 0).toFixed(2)} ms)`
+        );
+    }
+
+    // Medallion Live Operations Summary Table
+    const med = bm.medallion_ops || {};
+    if (med.total_runs > 0) {
+        setText("medallion-latest-badge", med.latest_run_at ? `Lượt mới nhất: ${fmtDateTimeUTC(med.latest_run_at)}` : "");
+        setText(
+            "medallion-ops-summary",
+            `Tổng ${med.total_runs} lượt (${med.committed_runs} COMMITTED, ${med.failed_runs} FAILED dừng an toàn) · ${med.watermark_published_runs} lần nâng mốc W · ${fmtNum(med.bronze_rows, 0)} bản ghi Bronze · ${fmtNum(med.clickhouse_rows, 0)} nến ClickHouse · Trung vị ${Number(med.median_duration_s || 0).toFixed(1)}s/lượt.`
+        );
+        const medBody = document.getElementById("medallion-day-table-body");
+        if (medBody && Array.isArray(med.by_day)) {
+            medBody.innerHTML = med.by_day
+                .map(
+                    (d) => `<tr>
+                        <td class="font-semibold text-slate-800">${d.date}</td>
+                        <td class="text-right">${d.total_runs} (<span class="text-emerald-700 font-semibold">${d.committed_runs}</span> / <span class="text-rose-600">${d.failed_runs}</span>)</td>
+                        <td class="text-right font-semibold text-blue-600">${d.watermark_published_runs}</td>
+                        <td class="text-right">${fmtNum(d.bronze_rows, 0)}</td>
+                        <td class="text-right">${fmtNum(d.clickhouse_rows, 0)}</td>
+                        <td class="text-right">${Number(d.median_duration_s || 0).toFixed(1)} s</td>
+                    </tr>`
+                )
+                .join("");
+        }
+    }
 
     // Overview Chaos Table
     const chaosBody = document.getElementById("chaos-table-body");
-    if (chaosBody) {
+    if (chaosBody && Array.isArray(bm.chaos_tests)) {
         chaosBody.innerHTML = bm.chaos_tests
             .map(
                 (c) => `<tr>
@@ -1241,39 +1355,46 @@ function renderBenchmarkTab() {
     }
 
     // BM1 Table & Chart
-    document.getElementById("bm1-insight").textContent = bm.bm1_latency.insight;
-    document.getElementById("bm1-table-body").innerHTML = bm.bm1_latency.scenarios
-        .map(
-            (s) => `<tr>
-                <td class="font-semibold">${s.query}</td>
-                <td class="text-slate-500">${s.range}</td>
-                <td class="text-right">${s.rows}</td>
-                <td class="text-right">${s.batch_only.p50.toFixed(2)}</td>
-                <td class="text-right">${s.speed_only.p50.toFixed(2)}</td>
-                <td class="text-right font-semibold text-blue-600">${s.lambda.p50.toFixed(2)}</td>
-                <td class="text-right">${s.lambda.p95.toFixed(2)}</td>
-            </tr>`
-        )
-        .join("");
+    setText("bm1-insight", b1.insight || "");
+    const bm1Body = document.getElementById("bm1-table-body");
+    if (bm1Body && Array.isArray(b1.scenarios)) {
+        bm1Body.innerHTML = b1.scenarios
+            .map(
+                (s) => `<tr>
+                    <td class="font-semibold">${s.query}</td>
+                    <td class="text-slate-500">${s.range}</td>
+                    <td class="text-right">${s.rows}</td>
+                    <td class="text-right">${s.batch_only.p50.toFixed(2)}</td>
+                    <td class="text-right">${s.speed_only.p50.toFixed(2)}</td>
+                    <td class="text-right font-semibold text-blue-600">${s.lambda.p50.toFixed(2)}</td>
+                    <td class="text-right">${s.lambda.p95.toFixed(2)}</td>
+                </tr>`
+            )
+            .join("");
+    }
 
-    // BM2 Table
-    document.getElementById("bm2-insight").textContent = bm.bm2_reprocess.insight;
-    document.getElementById("bm2-table-body").innerHTML = bm.bm2_reprocess.runs
-        .map(
-            (r) => `<tr>
-                <td class="font-semibold">${r.symbol}</td>
-                <td class="text-slate-500">${r.window}</td>
-                <td class="text-right">${r.matched_candles}</td>
-                <td class="text-right"><span class="lh-badge badge-green">${r.coverage_pct.toFixed(1)}%</span></td>
-                <td class="text-right">${r.mae.toFixed(4)} USDT</td>
-                <td class="text-right">${r.mape_pct.toFixed(4)}%</td>
-                <td class="text-right"><span class="lh-badge badge-amber">Mô phỏng</span></td>
-            </tr>`
-        )
-        .join("");
+    // BM2 Table (shows BOTH Real Spark and Simulated clearly)
+    setText("bm2-insight", b2.insight || "");
+    const bm2Body = document.getElementById("bm2-table-body");
+    if (bm2Body && Array.isArray(b2.runs)) {
+        bm2Body.innerHTML = b2.runs
+            .map((r) => {
+                const isReal = r.mode === "real_spark";
+                return `<tr>
+                    <td class="font-semibold">${r.symbol}</td>
+                    <td class="text-slate-500">${r.window}</td>
+                    <td class="text-right">${r.matched_candles}</td>
+                    <td class="text-right"><span class="lh-badge badge-green">${Number(r.coverage_pct).toFixed(1)}%</span></td>
+                    <td class="text-right">${Number(r.mae).toFixed(4)} USDT</td>
+                    <td class="text-right">${Number(r.mape_pct).toFixed(4)}%</td>
+                    <td class="text-right"><span class="lh-badge ${isReal ? "badge-green" : "badge-amber"}">${r.mode_label || (isReal ? "Spark thật" : "Mô phỏng")}</span></td>
+                </tr>`;
+            })
+            .join("");
+    }
 
     // BM3 Insight
-    document.getElementById("bm3-insight").textContent = bm.bm3_compaction.insight;
+    setText("bm3-insight", b3.insight || "");
 
     if (STATE.activeTab !== "bench") return;
 
@@ -1289,8 +1410,8 @@ function renderBenchmarkTab() {
 
     if (STATE.activeBenchSubtab === "hourly") {
         renderHourlyMonitorView(basePlotLayout);
-    } else if (STATE.activeBenchSubtab === "bm1") {
-        const sc = bm.bm1_latency.scenarios;
+    } else if (STATE.activeBenchSubtab === "bm1" && Array.isArray(b1.scenarios)) {
+        const sc = b1.scenarios;
         Plotly.react(
             document.getElementById("bm1-chart"),
             [
@@ -1319,42 +1440,41 @@ function renderBenchmarkTab() {
             { ...basePlotLayout, barmode: "group", yaxis: { ...basePlotLayout.yaxis, title: "Thời gian phản hồi (ms)" } },
             { responsive: true, displayModeBar: false }
         );
-    } else if (STATE.activeBenchSubtab === "bm2") {
-        const runs = bm.bm2_reprocess.runs;
+    } else if (STATE.activeBenchSubtab === "bm2" && Array.isArray(b2.runs)) {
+        const runs = b2.runs;
         Plotly.react(
             document.getElementById("bm2-chart"),
             [
                 {
                     type: "bar",
-                    name: "MAPE VWAP của khung nhìn tốc độ mô phỏng (%)",
-                    x: runs.map((r) => r.symbol),
+                    name: "MAPE VWAP (%)",
+                    x: runs.map((r) => `${r.symbol} (${r.mode_label || r.mode})`),
                     y: runs.map((r) => r.mape_pct),
-                    marker: { color: "#F59E0B" }
+                    marker: { color: runs.map((r) => (r.mode === "real_spark" ? "#0ECB81" : "#F59E0B")) }
                 }
             ],
             { ...basePlotLayout, barmode: "group", yaxis: { ...basePlotLayout.yaxis, title: "Tỷ lệ sai lệch (%)" } },
             { responsive: true, displayModeBar: false }
         );
-    } else if (STATE.activeBenchSubtab === "bm3") {
-        const c = bm.bm3_compaction;
-        const xRuns = c.series_before.map((_, idx) => `Lần ${idx + 1}`);
+    } else if (STATE.activeBenchSubtab === "bm3" && Array.isArray(b3.series_before)) {
+        const xRuns = b3.series_before.map((_, idx) => `Lần ${idx + 1}`);
         Plotly.react(
             document.getElementById("bm3-chart"),
             [
                 {
                     type: "scatter",
                     mode: "lines+markers",
-                    name: "Trước khi gộp tệp (118 tệp nhỏ)",
+                    name: `Trước gộp tệp (${b3.files_before} tệp nhỏ)`,
                     x: xRuns,
-                    y: c.series_before,
+                    y: b3.series_before,
                     line: { color: "#F6465D", width: 2 }
                 },
                 {
                     type: "scatter",
                     mode: "lines+markers",
-                    name: "Sau khi gộp tệp (10 tệp tối ưu)",
+                    name: `Sau gộp tệp (${b3.files_after} tệp tối ưu)`,
                     x: xRuns,
-                    y: c.series_after,
+                    y: b3.series_after,
                     line: { color: "#0ECB81", width: 2.2 }
                 }
             ],
@@ -1366,16 +1486,30 @@ function renderBenchmarkTab() {
 
 function renderHourlyMonitorView(basePlotLayout) {
     const rawRuns = STATE.monitorRuns || [];
-    const allRuns = PAGE_MODE === "docker"
+    const modeRuns = PAGE_MODE === "docker"
         ? (STATE.isLive ? rawRuns.filter((r) => r.source_mode === "local_lakehouse") : [])
         : rawRuns.filter((r) => r.source_mode !== "local_lakehouse");
     const runBtn = document.getElementById("btn-run-monitor-now");
     if (runBtn && !STATE.isRunningMonitor) {
         runBtn.disabled = (PAGE_MODE === "docker" && !STATE.isLive);
     }
-    // Ưu tiên hiển thị theo symbol đang chọn nếu có, nếu không lấy tất cả
-    const symRuns = allRuns.filter((r) => r.symbol === STATE.symbol);
-    const displayRuns = symRuns.length ? symRuns : allRuns;
+
+    // Lọc bỏ các bản ghi của symbol không còn dữ liệu trên cụm hiện tại (vd ETHUSDT cũ có 60 phút thiếu & không đối soát)
+    const activeSet = new Set(Array.isArray(STATE.availableSymbols) ? STATE.availableSymbols : []);
+    const isValidRun = (r) => !(r.bm2_coverage_pct == null && Number(r.dq_missing_minutes || 0) >= 60);
+    const filteredRuns = activeSet.size
+        ? modeRuns.filter((r) => activeSet.has(r.symbol) || isValidRun(r))
+        : modeRuns.filter(isValidRun);
+    const allRuns = filteredRuns.length ? filteredRuns : modeRuns;
+
+    // Luôn chọn ĐÚNG 1 cặp tiền cho KPI & biểu đồ xu hướng (tránh trộn 2 cặp gây đường răng cưa)
+    let chartSymbol = STATE.symbol;
+    let displayRuns = allRuns.filter((r) => r.symbol === chartSymbol);
+    if (!displayRuns.length && allRuns.length) {
+        const preferred = allRuns.find((r) => isValidRun(r)) || allRuns[0];
+        chartSymbol = preferred.symbol;
+        displayRuns = allRuns.filter((r) => r.symbol === chartSymbol);
+    }
     const latest = displayRuns[0] || null;
 
     const dotEl = document.getElementById("hm-status-dot");
@@ -1411,7 +1545,7 @@ function renderHourlyMonitorView(basePlotLayout) {
             kpiStatus.style.color = "var(--down-red)";
         }
         const modeLabel = latest.source_mode === "local_lakehouse" ? "Lambda đầy đủ (Docker)" : "Bản minh họa (Render)";
-        kpiSource.textContent = `${fmtDateTimeUTC(latest.measured_at)} · ${modeLabel}`;
+        kpiSource.textContent = `${latest.symbol || chartSymbol} · ${fmtDateTimeUTC(latest.measured_at)} · ${modeLabel}`;
 
         const h50 = latest.bm1_history_p50_ms != null ? `${Number(latest.bm1_history_p50_ms).toFixed(0)}` : "--";
         const r50 = latest.bm1_realtime_p50_ms != null ? `${Number(latest.bm1_realtime_p50_ms).toFixed(0)}` : "--";

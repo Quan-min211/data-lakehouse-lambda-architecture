@@ -623,3 +623,14 @@ def trigger_monitor_run(
         "rows": measured_rows,
         "measured_at": datetime.now(timezone.utc).isoformat(),
     }
+
+
+@app.get("/api/benchmarks/summary", tags=["Audit & Benchmark"])
+def get_benchmarks_summary():
+    """
+    Tổng hợp động toàn bộ kết quả thực nghiệm (BM1–BM4, kiểm thử hỗn loạn và
+    nhật ký vận hành Medallion Iceberg) trực tiếp từ results/logs/.
+    """
+    from src.serving_layer.benchmark_loader import load_benchmarks_summary
+
+    return load_benchmarks_summary()

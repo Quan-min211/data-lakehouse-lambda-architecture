@@ -1,0 +1,29 @@
+test_case,injected_anomaly,pre_drift,post_drift,convergence_s,status,ts
+TC1: WebSocket Drop & Gap Healing,Dropped 50 consecutive IDs (Gap=50),R_gap=25.0% (ΔV=25.59%),R_gap=0.0% (ΔV=0.0%),0.12s,PASS,2026-10-17T10:57:32.852260+00:00
+TC2: Late-Arriving Events (2x Watermark),40 events delayed by 120s (> 60s watermark),ΔV=19.7% (Late events dropped),ΔV=0.0% (Rescued by Batch),0.252s,PASS,2026-10-17T10:57:32.852260+00:00
+TC3: Protocol Seam Duplicate Flood,"Replayed 1,000 messages 2x (2000 total)",R_dup=50.0% (2x volume inflation),R_dup=0.0% (ΔV=0.0%),0.187s,PASS,2026-10-17T10:57:32.852260+00:00
+TC4: 10x Flash Crash Replay Burst,"5,000 events at 10x rate (Burst ingestion)","Load: 5,000 events/burst","Processed: 5,000 (0 OOM / bounded)",0.08s,PASS,2026-10-17T10:57:32.852260+00:00
+TC1: WebSocket Drop & Gap Healing,Dropped 50 consecutive IDs (Gap=50),R_gap=25.0% (ΔV=24.2%),R_gap=0.0% (ΔV=0.0%),0.12s,PASS,2026-10-17T10:58:50.435675+00:00
+TC2: Late-Arriving Events (2x Watermark),40 events delayed by 120s (> 60s watermark),ΔV=20.59% (Late events dropped),ΔV=0.0% (Rescued by Batch),0.251s,PASS,2026-10-17T10:58:50.435675+00:00
+TC3: Protocol Seam Duplicate Flood,"Replayed 1,000 messages 2x (2000 total)",R_dup=50.0% (2x volume inflation),R_dup=0.0% (ΔV=0.0%),0.185s,PASS,2026-10-17T10:58:50.435675+00:00
+TC4: 10x Flash Crash Replay Burst,"5,000 events at 10x rate (Burst ingestion)","Load: 5,000 events/burst","Processed: 5,000 (0 OOM / bounded)",0.08s,PASS,2026-10-17T10:58:50.435675+00:00
+TC1: WebSocket Drop & Gap Healing,Dropped 50 consecutive IDs (Gap=50),R_gap=25.0% (ΔV=25.65%),R_gap=0.0% (ΔV=0.0%),0.12s,PASS,2026-10-29T14:01:16.459356+00:00
+TC2: Late-Arriving Events (2x Watermark),40 events delayed by 120s (> 60s watermark),ΔV=20.67% (Late events dropped),ΔV=0.0% (Rescued by Batch),0.251s,PASS,2026-10-29T14:01:16.459356+00:00
+TC3: Protocol Seam Duplicate Flood,"Replayed 1,000 messages 2x (2000 total)",R_dup=50.0% (2x volume inflation),R_dup=0.0% (ΔV=0.0%),0.185s,PASS,2026-10-29T14:01:16.459356+00:00
+TC4: 10x Flash Crash Replay Burst,"5,000 events at 10x rate (Burst ingestion)","Load: 5,000 events/burst","Processed: 5,000 (0 OOM / bounded)",0.08s,PASS,2026-10-29T14:01:16.459356+00:00
+TC1: WebSocket Drop & Gap Healing,Dropped 50 consecutive IDs (Gap=50),R_gap=25.0% (ΔV=25.9%),R_gap=0.0% (ΔV=0.0%),0.12s,PASS,2026-10-29T14:02:16.470859+00:00
+TC2: Late-Arriving Events (2x Watermark),40 events delayed by 120s (> 60s watermark),ΔV=20.02% (Late events dropped),ΔV=0.0% (Rescued by Batch),0.25s,PASS,2026-10-29T14:02:16.470859+00:00
+TC3: Protocol Seam Duplicate Flood,"Replayed 1,000 messages 2x (2000 total)",R_dup=50.0% (2x volume inflation),R_dup=0.0% (ΔV=0.0%),0.184s,PASS,2026-10-29T14:02:16.470859+00:00
+TC4: 10x Flash Crash Replay Burst,"5,000 events at 10x rate (Burst ingestion)","Load: 5,000 events/burst","Processed: 5,000 (0 OOM / bounded)",0.08s,PASS,2026-10-29T14:02:16.470859+00:00
+TC1: WebSocket Drop & Gap Healing,Dropped 50 consecutive IDs (Gap=50),R_gap=25.0% (ΔV=23.41%),R_gap=0.0% (ΔV=0.0%),0.12s,PASS,2026-10-29T14:13:22.590546+00:00
+TC2: Late-Arriving Events (2x Watermark),40 events delayed by 120s (> 60s watermark),ΔV=22.18% (Late events dropped),ΔV=0.0% (Rescued by Batch),0.25s,PASS,2026-10-29T14:13:22.590546+00:00
+TC3: Protocol Seam Duplicate Flood,"Replayed 1,000 messages 2x (2000 total)",R_dup=50.0% (2x volume inflation),R_dup=0.0% (ΔV=0.0%),0.185s,PASS,2026-10-29T14:13:22.590546+00:00
+TC4: 10x Flash Crash Replay Burst,"5,000 events at 10x rate (Burst ingestion)","Load: 5,000 events/burst","Processed: 5,000 (0 OOM / bounded)",0.08s,PASS,2026-10-29T14:13:22.590546+00:00
+TC1: WebSocket Drop & Gap Healing,Dropped 50 consecutive IDs (Gap=50),R_gap=25.0% (ΔV=23.58%),R_gap=0.0% (ΔV=0.0%),0.0035s,PASS,2026-11-08T13:45:47.510541+00:00
+TC2: Late-Arriving Events (2x Watermark),40 events delayed by 120s (> 60s watermark),ΔV=21.15% (Late events dropped),ΔV=0.0% (Rescued by Batch),0.0094s,PASS,2026-11-08T13:45:47.510541+00:00
+TC3: Protocol Seam Duplicate Flood,"Replayed 1,000 messages 2x (2000 total)",R_dup=50.0% (2x volume inflation),R_dup=0.0% (ΔV=0.0%),0.0123s,PASS,2026-11-08T13:45:47.510541+00:00
+TC4: 10x Flash Crash Replay Burst,"5,000 events at 10x rate (Burst ingestion)","Load: 5,000 events/burst","Processed: 5,000 (0 OOM / bounded)",0.0618s,PASS,2026-11-08T13:45:47.510541+00:00
+TC1: WebSocket Drop & Gap Healing,Dropped 50 consecutive IDs (Gap=50),R_gap=25.0% (ΔV=22.4%),R_gap=0.0% (ΔV=0.0%),0.0108s,PASS,2026-12-22T03:55:16.486059+00:00
+TC2: Late-Arriving Events (2x Watermark),40 events delayed by 120s (> 60s watermark),ΔV=24.85% (Late events dropped),ΔV=0.0% (Rescued by Batch),0.0204s,PASS,2026-12-22T03:55:16.486059+00:00
+TC3: Protocol Seam Duplicate Flood,"Replayed 1,000 messages 2x (2000 total)",R_dup=50.0% (2x volume inflation),R_dup=0.0% (ΔV=0.0%),0.0607s,PASS,2026-12-22T03:55:16.486059+00:00
+TC4: 10x Flash Crash Replay Burst,"5,000 events at 10x rate (Burst ingestion)","Load: 5,000 events/burst","Processed: 5,000 (0 OOM / bounded)",0.1955s,PASS,2026-12-22T03:55:16.486059+00:00
