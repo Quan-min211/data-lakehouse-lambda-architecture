@@ -548,6 +548,28 @@
 
                     <div class="lh-card p-4">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                            <h4 class="text-[14px] font-bold text-slate-900">Lần Gom Tệp Iceberg Gần Nhất (số vận hành)</h4>
+                            <span id="maint-status" class="lh-badge badge-blue">--</span>
+                        </div>
+                        <p id="maint-summary" class="text-[12px] text-slate-500 mb-3">--</p>
+                        <div class="lh-grid-box" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+                            <div class="lh-cell">
+                                <div class="lh-cell-label">Số tệp trước → sau</div>
+                                <div id="maint-files" class="lh-cell-value lh-num">--</div>
+                            </div>
+                            <div class="lh-cell">
+                                <div class="lh-cell-label">Tổng dung lượng trước → sau</div>
+                                <div id="maint-size" class="lh-cell-value lh-num">--</div>
+                            </div>
+                            <div class="lh-cell">
+                                <div class="lh-cell-label">Thời gian gom</div>
+                                <div id="maint-duration" class="lh-cell-value lh-num">--</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lh-card p-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
                             <h4 class="text-[14px] font-bold text-slate-900">Vận hành Đường ống Medallion Iceberg Thực tế</h4>
                             <span id="medallion-latest-badge" class="text-[11.5px] text-slate-500 lh-num">--</span>
                         </div>
@@ -663,7 +685,7 @@
                     </div>
                     <div class="lh-card p-4">
                         <div class="text-[14px] font-bold text-slate-900 mb-1">Gom tệp Iceberg: Bảng Bronze Trước và Sau <code>rewrite_data_files</code></div>
-                        <p class="text-[12.5px] text-slate-500 mb-3">Mỗi ô là một tệp Parquet, diện tích ô tỉ lệ với dung lượng trung bình mỗi tệp (không phải dung lượng riêng của từng tệp).</p>
+                        <p id="bm3-files-caption" class="text-[12.5px] text-slate-500 mb-3"></p>
                         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                             <div>
                                 <div id="bm3-files-before-label" class="text-[12.5px] font-semibold text-slate-700 lh-num mb-2">--</div>

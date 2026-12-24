@@ -6,7 +6,7 @@
 
 window.OFFICIAL_BENCHMARKS = {
     "source": "static_snapshot",
-    "generated_at": "2026-12-24T05:43:06.025935+00:00",
+    "generated_at": "2026-12-24T07:53:48.934460+00:00",
     "meta": {
         "rq1RunDate": "2026-12-22 UTC",
         "chaosRunDate": "2026-12-22 UTC",
@@ -218,10 +218,10 @@ window.OFFICIAL_BENCHMARKS = {
         "files_before": 80,
         "files_after": 12,
         "file_reduction_pct": 85.0,
-        "avg_mb_before": 0.55,
-        "avg_mb_after": 3.63,
-        "total_mb_before": 43.7,
-        "total_mb_after": 43.57,
+        "avg_mb_before": null,
+        "avg_mb_after": null,
+        "total_mb_before": null,
+        "total_mb_after": null,
         "cold_before_ms": 14309.75,
         "cold_after_ms": 1151.55,
         "warm_median_before_ms": 2425.81,
@@ -414,5 +414,9 @@ window.OFFICIAL_BENCHMARKS = {
                 "max_duration_s": 168.1
             }
         ]
+    },
+    "iceberg_maintenance": {
+        "latest_run": null,
+        "latest_success": null
     }
 };

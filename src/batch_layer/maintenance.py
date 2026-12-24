@@ -25,9 +25,24 @@ ROOT_DIR = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT_DIR))
 
 from src.batch_layer.compaction import CompactionJob, get_spark_session
+from src.batch_layer.medallion import write_run_manifest
 from src.utils.logger import setup_logger
 
 logger = setup_logger("iceberg_maintenance")
+
+MAINTENANCE_LOG_PATH = ROOT_DIR / "results" / "logs" / "iceberg_maintenance.jsonl"
+
+
+def log_compaction(result: Dict[str, Any]) -> None:
+    """Ghi một dòng cho mỗi lần gom tệp (kể cả lỗi) để web hiển thị số vận hành thật."""
+    write_run_manifest(
+        {
+            "completed_at": datetime.now(timezone.utc).isoformat(),
+            **result,
+            "status": "FAILED" if result.get("skipped") else "COMPLETED",
+        },
+        MAINTENANCE_LOG_PATH,
+    )
 
 
 def run_table_maintenance(
@@ -82,6 +97,7 @@ def run_table_maintenance(
         except Exception as exc:
             logger.warning(f"Bin-Packing Compaction bỏ qua hoặc lỗi: {exc}")
             results["steps"]["bin_packing"] = {"skipped": True, "reason": str(exc)}
+        log_compaction(results["steps"]["bin_packing"])
 
         if with_sort:
             logger.info("[0b/3] Sort Compaction...")

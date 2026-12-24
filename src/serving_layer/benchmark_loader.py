@@ -553,6 +553,25 @@ def _load_medallion_ops(logs_dir: Path) -> Dict[str, Any]:
     }
 
 
+def _load_iceberg_maintenance(logs_dir: Path) -> Dict[str, Any]:
+    """Lần gom tệp vận hành gần nhất và lần thành công gần nhất (khác BM3 là số thực nghiệm)."""
+    path = logs_dir / "iceberg_maintenance.jsonl"
+    runs: List[Dict[str, Any]] = []
+    if path.exists():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            try:
+                run = json.loads(line)
+            except ValueError:  # dòng đang ghi dở
+                continue
+            # "reason" chứa thông báo lỗi nội bộ, không đưa ra API công khai
+            runs.append({k: v for k, v in run.items() if k != "reason"})
+    ok = [r for r in runs if r.get("status") == "COMPLETED"]
+    return {
+        "latest_run": runs[-1] if runs else None,
+        "latest_success": ok[-1] if ok else None,
+    }
+
+
 def load_benchmarks_summary(logs_dir: Optional[Path] = None) -> Dict[str, Any]:
     """Assemble full dynamic benchmark & Medallion summary directly from results/logs/.
 
@@ -595,4 +614,5 @@ def load_benchmarks_summary(logs_dir: Optional[Path] = None) -> Dict[str, Any]:
         "bm4_dq_gate": bm4,
         "chaos_tests": chaos,
         "medallion_ops": medallion,
+        "iceberg_maintenance": _load_iceberg_maintenance(target_dir),
     }

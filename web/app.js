@@ -598,6 +598,7 @@ async function refreshDashboardData() {
                         source: liveBench.source || "live_logs",
                         generated_at: liveBench.generated_at || window.OFFICIAL_BENCHMARKS.generated_at,
                         medallion_ops: liveBench.medallion_ops,
+                        iceberg_maintenance: liveBench.iceberg_maintenance,
                     };
                 }
                 renderAll();
@@ -1278,6 +1279,13 @@ function renderBenchmarkTab() {
         setText("bm3-kpi-files-note", `Giảm ${Number(b3.file_reduction_pct || 0).toFixed(1)}% tệp phân mảnh (hòa vốn ~${b3.breakeven_reads || 0} lượt đọc)`);
         const hasSizes = b3.avg_mb_before != null && b3.avg_mb_after != null;
         setText("bm3-kpi-size-val", hasSizes ? `${b3.avg_mb_before.toFixed(2)} → ${b3.avg_mb_after.toFixed(2)} MB` : "Chưa đo");
+        setText("bm3-kpi-size-note", hasSizes ? "Tối ưu cho đọc tuần tự" : "Đợt đo này không ghi dung lượng");
+        setText(
+            "bm3-files-caption",
+            hasSizes
+                ? "Mỗi ô là một tệp Parquet, diện tích ô tỉ lệ với dung lượng trung bình mỗi tệp (không phải dung lượng riêng của từng tệp)."
+                : "Mỗi ô là một tệp Parquet. Các ô vẽ bằng nhau vì đợt đo này không ghi dung lượng."
+        );
         // Mỗi ô = 1 tệp; cạnh ô theo căn bậc hai để diện tích tỉ lệ với MB trung bình (chưa đo MB thì ô bằng nhau)
         const pxPerSqrtMb = 48 / Math.sqrt(Math.max(b3.avg_mb_before, b3.avg_mb_after));
         ["before", "after"].forEach((phase) => {
@@ -1310,6 +1318,24 @@ function renderBenchmarkTab() {
     }
 
     // Medallion Live Operations Summary Table
+    // Số vận hành (Dagster gom tệp theo lịch), tách riêng với BM3 là số thực nghiệm
+    const { latest_run: lastRun, latest_success: lastOk } = bm.iceberg_maintenance || {};
+    const maintFailed = lastRun?.status === "FAILED";
+    setText("maint-status", !lastRun ? "Chưa có lần chạy" : maintFailed ? "Thất bại" : "Thành công");
+    const maintBadge = document.getElementById("maint-status");
+    if (maintBadge) maintBadge.className = `lh-badge ${!lastRun ? "badge-blue" : maintFailed ? "badge-red" : "badge-green"}`;
+    setText(
+        "maint-summary",
+        !lastRun
+            ? "Chưa có lần gom tệp nào được ghi vào nhật ký."
+            : `Chạy lúc ${fmtDateTimeUTC(lastRun.completed_at)} UTC.${maintFailed && lastOk ? ` Số bên dưới là của lần thành công gần nhất, lúc ${fmtDateTimeUTC(lastOk.completed_at)} UTC.` : ""}`
+    );
+    const beforeAfter = (a, b, digits, unit) =>
+        a == null || b == null ? "--" : `${fmtNum(a, digits)} → ${fmtNum(b, digits)} ${unit}`;
+    setText("maint-files", beforeAfter(lastOk?.files_before, lastOk?.files_after, 0, "tệp"));
+    setText("maint-size", beforeAfter(lastOk?.total_mb_before, lastOk?.total_mb_after, 2, "MB"));
+    setText("maint-duration", lastOk?.elapsed_s == null ? "--" : `${fmtNum(lastOk.elapsed_s, 1)} giây`);
+
     const med = bm.medallion_ops || {};
     if (med.total_runs > 0) {
         setText("medallion-latest-badge", med.latest_run_at ? `Lượt mới nhất: ${fmtDateTimeUTC(med.latest_run_at)}` : "");

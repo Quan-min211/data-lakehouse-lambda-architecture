@@ -36,7 +36,7 @@ if BASE_DIR not in sys.path:
 
 from src.batch_layer.clickhouse_sync import ClickHouseBatchSync
 from src.batch_layer.compaction import get_spark_session
-from src.batch_layer.maintenance import run_table_maintenance
+from src.batch_layer.maintenance import log_compaction, run_table_maintenance
 from src.batch_layer.spark_batch_jobs import (
     aggregate_gold_candles,
     build_incremental_gold_candles,
@@ -385,7 +385,11 @@ def medallion_iceberg_batch_run(context) -> Output[Dict[str, Any]]:
 def iceberg_small_files_compaction(context) -> Output[Dict[str, Any]]:
     """Run full table maintenance pipeline for Iceberg and ClickHouse."""
     try:
-        spark = get_spark_session("Dagster-IcebergCompaction")
+        try:
+            spark = get_spark_session("Dagster-IcebergCompaction")
+        except Exception as exc:
+            log_compaction({"skipped": True, "reason": str(exc)})
+            raise
         maint_result = run_table_maintenance(
             spark=spark,
             target_file_size_mb=128,
