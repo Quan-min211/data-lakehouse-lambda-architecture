@@ -43,3 +43,29 @@ def test_bm3_sizes_come_from_csv_or_stay_empty(tmp_path):
         path.write_text(header + "".join(rows), encoding="utf-8")
         bm3 = _load_bm3_compaction(tmp_path)
         assert (bm3["avg_mb_before"], bm3["avg_mb_after"]) == expected
+
+
+def test_bm1_bm2_text_follows_the_logs(tmp_path):
+    rq1 = tmp_path / "rq1_rerun_20270102"
+    rq1.mkdir()
+    rows = [
+        f"{sym},{qt},{st},7,5,10,10,12,13,9,14\n"
+        for sym in ("ALL", "BTCUSDT")
+        for qt in ("Q1_historical", "Q2_realtime", "Q3_hybrid")
+        for st in ("batch_only", "speed_only", "lambda")
+    ]
+    (rq1 / "stats_interp_linear.csv").write_text(
+        "symbol,query_type,strategy,n,rows_returned,mean_ms,p50_ms,p95_ms,p99_ms,min_ms,max_ms\n" + "".join(rows),
+        encoding="utf-8",
+    )
+    (tmp_path / "bench_reprocess_summary.csv").write_text(
+        "symbol,query_start,query_end,matched_candles,coverage_pct,mae,mape_pct,rmse,ts\n"
+        "BTCUSDT,2027-01-01T00:00,2027-01-01T01:00,60,100,1,0.5,1,2027-01-02T00:00:00\n"
+        "ETHUSDT,2027-01-01T00:00,2027-01-01T01:00,60,100,1,0.25,1,2027-01-02T00:00:00\n",
+        encoding="utf-8",
+    )
+    summary = load_benchmarks_summary(tmp_path)
+    assert summary["bm1_latency"]["total_measurements"] == 63
+    assert "63 lượt (7 lượt/ô, 1 cặp BTCUSDT, 02/01/2027)" in summary["bm1_latency"]["insight"]
+    assert summary["bm2_reprocess"]["sim_mape_range"] == "0.2500%–0.5000%"
+    assert load_benchmarks_summary(tmp_path / "missing")["bm1_latency"] == {}

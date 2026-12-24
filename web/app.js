@@ -1262,7 +1262,7 @@ function renderBenchmarkTab() {
         setText("bm-kpi-bm2-val", `${Number(b2.real_btc_mape_pct).toFixed(4)}%`);
         setText(
             "bm-kpi-bm2-note",
-            `Spark thật 40p (${b2.real_btc_candles || 0} cửa sổ, MAE ${Number(b2.real_btc_mae || 0).toFixed(2)} USDT) · Mô phỏng: 0.09–0.10%`
+            `Spark thật (${b2.real_btc_candles || 0} cửa sổ, MAE ${Number(b2.real_btc_mae || 0).toFixed(2)} USDT) · Mô phỏng: ${b2.sim_mape_range || "--"}`
         );
     }
 

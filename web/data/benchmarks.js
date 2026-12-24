@@ -6,13 +6,11 @@
 
 window.OFFICIAL_BENCHMARKS = {
     "source": "static_snapshot",
-    "generated_at": "2026-12-24T04:45:10.156083+00:00",
+    "generated_at": "2026-12-24T05:43:06.025935+00:00",
     "meta": {
         "rq1RunDate": "2026-12-22 UTC",
         "chaosRunDate": "2026-12-22 UTC",
-        "medallionLatestAt": "2026-12-22T08:16:15.118720+00:00",
-        "datasetTrades": "1,275,230 giao dịch tổng hợp",
-        "unitTests": "107 bài kiểm thử đơn vị + 18 bài kiểm thử tích hợp"
+        "medallionLatestAt": "2026-12-22T08:16:15.118720+00:00"
     },
     "bm1_latency": {
         "source": "rq1_rerun_20261222/stats_interp_linear.csv",
@@ -138,7 +136,7 @@ window.OFFICIAL_BENCHMARKS = {
         "case3_p95_ms": 211.96,
         "case3_ratio": 2.93,
         "single_side_delta_range": "-0.73 đến -1.05 ms",
-        "insight": "Đợt đo 1 800 lượt (100 lượt/ô, 2 cặp BTCUSDT & ETHUSDT, 22/12/2026): khi truy vấn nằm trọn một phía của mốc W (Q1, Q2), chiến lược lambda có P50 tương đương đọc đơn bảng (chênh lệch gộp -1.05 ms và -0.73 ms). Khi cắt ngang mốc W (Q3 – Trường hợp 3), P50 đạt 190.40 ms (P95 211.96 ms, tăng +126.05 ms hay 2.93×) do thực hiện tuần tự 3 lượt đọc ClickHouse."
+        "insight": "Đợt đo 1800 lượt (100 lượt/ô, 2 cặp BTCUSDT & ETHUSDT, 22/12/2026): khi truy vấn nằm trọn một phía của mốc W (Q1, Q2), chiến lược lambda có P50 tương đương đọc đơn bảng (chênh lệch gộp -1.05 ms và -0.73 ms). Khi cắt ngang mốc W (Q3 – Trường hợp 3), P50 đạt 190.40 ms (P95 211.96 ms, tăng +126.05 ms hay 2.93×) do thực hiện tuần tự 3 lượt đọc ClickHouse."
     },
     "bm2_reprocess": {
         "runs": [
@@ -189,7 +187,7 @@ window.OFFICIAL_BENCHMARKS = {
             {
                 "symbol": "BTCUSDT",
                 "mode": "real_spark_live",
-                "mode_label": "Spark thật (8h trực tuyến)",
+                "mode_label": "Spark thật (trực tuyến)",
                 "window": "2026-12-21 01:45 → 09:45 UTC",
                 "matched_candles": 480,
                 "coverage_pct": 100.0,
@@ -200,7 +198,7 @@ window.OFFICIAL_BENCHMARKS = {
             {
                 "symbol": "USDCUSDT",
                 "mode": "real_spark_live",
-                "mode_label": "Spark thật (8h trực tuyến)",
+                "mode_label": "Spark thật (trực tuyến)",
                 "window": "2026-12-21 01:45 → 09:45 UTC",
                 "matched_candles": 480,
                 "coverage_pct": 100.0,
@@ -212,7 +210,8 @@ window.OFFICIAL_BENCHMARKS = {
         "real_btc_mape_pct": 0.0075,
         "real_btc_mae": 4.3808,
         "real_btc_candles": 40,
-        "insight": "Gồm ba lớp đo bổ trợ: lớp Spark thật có tiêm 5% tin trễ và 5% bản trùng (40 phút) đạt MAPE 0.0075% trên BTCUSDT (40 cửa sổ khớp, MAE 4.38 USDT), lớp mô phỏng kiểm chứng công thức trên 112 cửa sổ (MAPE 0.0937%–0.1020%, bám sát kỳ vọng 0.0971%). Đối soát mở rộng 8 giờ trực tuyến (21/12, kiểm toán 22/12) khớp 480/480 cửa sổ BTCUSDT với MAE 0.0027 USDT (MAPE 0.0000%)."
+        "sim_mape_range": "0.0937%–0.1020%",
+        "insight": "Gồm ba lớp đo bổ trợ: lớp Spark thật có tiêm 5% tin trễ và 5% bản trùng đạt MAPE 0.0075% trên BTCUSDT (40 cửa sổ khớp, MAE 4.38 USDT), lớp mô phỏng kiểm chứng công thức trên 112 cửa sổ (MAPE 0.0937%–0.1020%, kỳ vọng lý thuyết của nhiễu 0.0971%). Đối soát mở rộng trực tuyến (2026-12-21 01:45 → 09:45 UTC) khớp 480 cửa sổ BTCUSDT (độ phủ 100.0%) với MAE 0.0027 USDT (MAPE 0.0000%)."
     },
     "bm3_compaction": {
         "run_key": "2026-12-22T04:06:01",

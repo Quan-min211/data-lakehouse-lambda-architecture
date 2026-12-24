@@ -77,25 +77,17 @@ def _load_bm1_latency(logs_dir: Path) -> Dict[str, Any]:
             (d / "stats_interp_linear.csv").exists() or (d / "bench_latency.csv").exists()
         )]
     )
-    if rerun_dirs:
-        latest_dir = rerun_dirs[-1]
-        dir_name = latest_dir.name
-        stats_path = latest_dir / "stats_interp_linear.csv"
-        raw_path = latest_dir / "bench_latency.csv"
-        source_label = f"{dir_name}/stats_interp_linear.csv"
-        date_part = dir_name.replace("rq1_rerun_", "")
-        if len(date_part) == 8 and date_part.isdigit():
-            run_date = f"{date_part[:4]}-{date_part[4:6]}-{date_part[6:8]} UTC"
-            vn_date = f"{date_part[6:8]}/{date_part[4:6]}/{date_part[:4]}"
-        else:
-            run_date = "2026-12-22 UTC"
-            vn_date = "22/12/2026"
-    else:
-        stats_path = logs_dir / "rq1_rerun_20261207" / "stats_interp_linear.csv"
-        raw_path = logs_dir / "rq1_rerun_20261207" / "bench_latency.csv"
-        source_label = "rq1_rerun_20261207/stats_interp_linear.csv"
-        run_date = "2026-12-07 UTC"
-        vn_date = "07/12/2026"
+    if not rerun_dirs:
+        return {}
+    latest_dir = rerun_dirs[-1]
+    stats_path = latest_dir / "stats_interp_linear.csv"
+    raw_path = latest_dir / "bench_latency.csv"
+    source_label = f"{latest_dir.name}/stats_interp_linear.csv"
+    try:
+        run_day = datetime.strptime(latest_dir.name.replace("rq1_rerun_", ""), "%Y%m%d")
+    except ValueError:
+        run_day = None
+    run_date = f"{run_day:%Y-%m-%d} UTC" if run_day else None
 
     by_key: Dict[tuple[str, str, str], Dict[str, Any]] = {}
 
@@ -175,10 +167,16 @@ def _load_bm1_latency(logs_dir: Path) -> Dict[str, Any]:
     q2 = next((s for s in scenarios if s["query_type"] == "Q2_realtime"), None)
     q3 = next((s for s in scenarios if s["query_type"] == "Q3_hybrid"), None)
 
+    cells = {key: cell for key, cell in by_key.items() if key[0] != "ALL"}
+    total_measurements = sum(cell["n"] for cell in cells.values())
+    symbols = sorted({key[0] for key in cells})
+    runs_per_cell = sorted({cell["n"] for cell in cells.values()})
+
     insight = ""
     if q1 and q2 and q3:
         insight = (
-            f"Đợt đo 1 800 lượt (100 lượt/ô, 2 cặp BTCUSDT & ETHUSDT, {vn_date}): "
+            f"Đợt đo {total_measurements} lượt ({'–'.join(map(str, runs_per_cell))} lượt/ô, {len(symbols)} cặp {' & '.join(symbols)}"
+            f"{f', {run_day:%d/%m/%Y}' if run_day else ''}): "
             f"khi truy vấn nằm trọn một phía của mốc W (Q1, Q2), chiến lược lambda có P50 tương đương đọc đơn bảng "
             f"(chênh lệch gộp {q1['pooled_delta_p50_ms']:+.2f} ms và {q2['pooled_delta_p50_ms']:+.2f} ms). "
             f"Khi cắt ngang mốc W (Q3 – Trường hợp 3), P50 đạt {q3['lambda']['p50']:.2f} ms "
@@ -189,7 +187,7 @@ def _load_bm1_latency(logs_dir: Path) -> Dict[str, Any]:
     return {
         "source": source_label,
         "run_date": run_date,
-        "total_measurements": sum(s["batch_only"]["n"] + s["speed_only"]["n"] + s["lambda"]["n"] for s in scenarios) * 2,
+        "total_measurements": total_measurements,
         "scenarios": scenarios,
         "case3_p50_ms": q3["lambda"]["p50"] if q3 else None,
         "case3_p95_ms": q3["lambda"]["p95"] if q3 else None,
@@ -268,7 +266,7 @@ def _load_bm2_reprocess(logs_dir: Path) -> Dict[str, Any]:
                     runs.append({
                         "symbol": str(r.get("symbol", "")).upper(),
                         "mode": "real_spark_live",
-                        "mode_label": "Spark thật (8h trực tuyến)",
+                        "mode_label": "Spark thật (trực tuyến)",
                         "window": f"{qs} → {qe} UTC",
                         "matched_candles": _safe_int(r.get("matched_candles")),
                         "coverage_pct": round(_safe_float(r.get("coverage_pct")), 2),
@@ -282,19 +280,22 @@ def _load_bm2_reprocess(logs_dir: Path) -> Dict[str, Any]:
     real_btc = next((r for r in runs if r["mode"] == "real_spark" and r["symbol"] == "BTCUSDT"), None)
     live_btc = next((r for r in runs if r["mode"] == "real_spark_live" and r["symbol"] == "BTCUSDT"), None)
     sim_runs = [r for r in runs if r["mode"] == "simulated"]
+    sim_mapes = [r["mape_pct"] for r in sim_runs]
+    sim_mape_range = f"{min(sim_mapes):.4f}%–{max(sim_mapes):.4f}%" if sim_mapes else None
 
     insight = ""
     if real_btc:
         live_note = (
-            f" Đối soát mở rộng 8 giờ trực tuyến (21/12, kiểm toán 22/12) khớp {live_btc['matched_candles']}/{live_btc['matched_candles']} "
-            f"cửa sổ BTCUSDT với MAE {live_btc['mae']:.4f} USDT (MAPE {live_btc['mape_pct']:.4f}%)."
+            f" Đối soát mở rộng trực tuyến ({live_btc['window']}) khớp {live_btc['matched_candles']} cửa sổ BTCUSDT "
+            f"(độ phủ {live_btc['coverage_pct']:.1f}%) với MAE {live_btc['mae']:.4f} USDT (MAPE {live_btc['mape_pct']:.4f}%)."
             if live_btc else ""
         )
         insight = (
-            f"Gồm ba lớp đo bổ trợ: lớp Spark thật có tiêm 5% tin trễ và 5% bản trùng (40 phút) "
+            f"Gồm ba lớp đo bổ trợ: lớp Spark thật có tiêm 5% tin trễ và 5% bản trùng "
             f"đạt MAPE {real_btc['mape_pct']:.4f}% trên BTCUSDT ({real_btc['matched_candles']} cửa sổ khớp, MAE {real_btc['mae']:.2f} USDT), "
+            # 0.0971% la ky vong ly thuyet E|X| cua nhieu N(0.0002, 0.0012^2) trong seed_speed_view.py, khong phai so do
             f"lớp mô phỏng kiểm chứng công thức trên {sum(r['matched_candles'] for r in sim_runs)} cửa sổ "
-            f"(MAPE 0.0937%–0.1020%, bám sát kỳ vọng 0.0971%).{live_note}"
+            f"(MAPE {sim_mape_range or '--'}, kỳ vọng lý thuyết của nhiễu 0.0971%).{live_note}"
         )
 
     return {
@@ -302,6 +303,7 @@ def _load_bm2_reprocess(logs_dir: Path) -> Dict[str, Any]:
         "real_btc_mape_pct": real_btc["mape_pct"] if real_btc else None,
         "real_btc_mae": real_btc["mae"] if real_btc else None,
         "real_btc_candles": real_btc["matched_candles"] if real_btc else None,
+        "sim_mape_range": sim_mape_range,
         "insight": insight,
     }
 
@@ -568,7 +570,7 @@ def load_benchmarks_summary(logs_dir: Optional[Path] = None) -> Dict[str, Any]:
     chaos = _load_chaos_tests(target_dir)
     medallion = _load_medallion_ops(target_dir)
 
-    chaos_date = "2026-12-22 UTC"
+    chaos_date = None
     chaos_csv = target_dir / "chaos_smoke_tests.csv"
     if chaos_csv.exists():
         try:
@@ -583,11 +585,9 @@ def load_benchmarks_summary(logs_dir: Optional[Path] = None) -> Dict[str, Any]:
         "source": "live_logs",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "meta": {
-            "rq1RunDate": bm1.get("run_date", "2026-12-22 UTC"),
+            "rq1RunDate": bm1.get("run_date"),
             "chaosRunDate": chaos_date,
             "medallionLatestAt": medallion.get("latest_run_at"),
-            "datasetTrades": "1,275,230 giao dịch tổng hợp",
-            "unitTests": "107 bài kiểm thử đơn vị + 18 bài kiểm thử tích hợp",
         },
         "bm1_latency": bm1,
         "bm2_reprocess": bm2,
